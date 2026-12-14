@@ -7,17 +7,28 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { GraphData, PALETTE } from "./graphdata";
 
-export type LayoutKind = "blackhole" | "clusters" | "galaxy" | "solar" | "brain" | "human" | "timeline" | "radial" | "orbs" | "blocks" | "year" | "helix" | "globe";
+export type LayoutKind = "blackhole" | "clusters" | "galaxy" | "solar" | "brain" | "human" | "timeline" | "radial" | "orbs" | "blocks" | "year" | "helix" | "globe" | "tree" | "mountains" | "rings";
+// shapes where folders are mixed together, so a label at each folder's centre would only pile up in the middle
+const NO_PILLS = new Set<LayoutKind>(["blackhole", "human", "galaxy", "tree", "mountains", "rings"]);
+export type GridKind = "none" | "grid" | "polar" | "dots";
 export type ColorBy = "folder" | "age" | "links";
 
 export const LAYOUTS: { id: LayoutKind; label: string }[] = [
   { id: "blackhole", label: "Black hole" },
-  { id: "brain", label: "Brain" },
   { id: "galaxy", label: "Galaxy" },
+  { id: "brain", label: "Brain" },
   { id: "solar", label: "Solar system" },
   { id: "human", label: "Anatomy" },
   { id: "helix", label: "DNA helix" },
-  { id: "globe", label: "Globe" },
+  { id: "globe", label: "Planet" },
+  { id: "year", label: "Time spiral" },
+  { id: "blocks", label: "Writing city" },
+  { id: "orbs", label: "Cells" },
+  { id: "radial", label: "Network ring" },
+  { id: "clusters", label: "Meaning map" },
+  { id: "tree", label: "Tree" },
+  { id: "mountains", label: "Mountains" },
+  { id: "rings", label: "Year rings" },
 ];
 
 export const PALETTES: Record<string, string[]> = {
@@ -47,11 +58,12 @@ export interface BrainOptions {
   labels: boolean;
   pulses: boolean;
   rotate: boolean;
+  grid: GridKind;
 }
 
 export const DEFAULT_OPTIONS: BrainOptions = {
   layout: "blackhole", palette: "aurora", colorBy: "folder", glow: 0.4, size: 1, links: 1, speed: 1, spread: 1,
-  notes: true, body: true, amount: 1, labels: true, pulses: true, rotate: true,
+  notes: true, body: true, amount: 1, labels: true, pulses: true, rotate: true, grid: "none",
 };
 
 export interface BrainCallbacks {
@@ -372,6 +384,7 @@ export class BrainScene {
     this.scene.add(this.backdrop, this.world);
     this.rings.visible = false;
     this.buildHole();
+    if (this.opt.grid && this.opt.grid !== "none") this.setGrid(this.opt.grid);
 
     // ---- post: bloom ----
     try {
@@ -511,6 +524,7 @@ export class BrainScene {
   setPalette(name: string) {
     if (!PALETTES[name]) return;
     this.opt.palette = name;
+    if (this.gridObj) this.setGrid(this.opt.grid);
     this.applyColors();
     this.applyTheme();
     this.applyVisibility();
@@ -720,6 +734,9 @@ export class BrainScene {
       case "human": return { target: new THREE.Vector3(0, 28, 0), dir: new THREE.Vector3(0.15, 0.08, 1), dist: 690 };
       case "helix": return { target: new THREE.Vector3(0, 0, 0), dir: new THREE.Vector3(1, 0.1, 0.9), dist: 820 };
       case "globe": return { target: new THREE.Vector3(0, 0, 0), dir: new THREE.Vector3(0.2, 0.3, 1), dist: 640 };
+      case "tree": return { target: new THREE.Vector3(0, -30, 0), dir: new THREE.Vector3(0.5, 0.15, 1), dist: 820 };
+      case "mountains": return { target: new THREE.Vector3(0, 0, 0), dir: new THREE.Vector3(0.1, 0.55, 1), dist: 760 };
+      case "rings": return { target: new THREE.Vector3(0, 0, 0), dir: new THREE.Vector3(0.1, 0.8, 0.6), dist: 640 };
       case "timeline": return { target: new THREE.Vector3(0, 0, 0), dir: new THREE.Vector3(0, 0.12, 1), dist: 760 };
       case "orbs": return { target: new THREE.Vector3(0, 0, 0), dir: new THREE.Vector3(0.2, 0.55, 1), dist: 980 };
       case "blocks": return { target: new THREE.Vector3(0, 0, 0), dir: new THREE.Vector3(0.3, 0.5, 1), dist: 980 };
@@ -754,6 +771,9 @@ export class BrainScene {
     else if (kind === "timeline") this.fillTimeline(t);
     else if (kind === "helix") this.fillHelix(t);
     else if (kind === "globe") this.fillGlobe(t);
+    else if (kind === "tree") this.fillTree(t);
+    else if (kind === "mountains") this.fillMountains(t);
+    else if (kind === "rings") this.fillRings(t);
     else if (kind === "orbs") this.fillOrbs(t, false);
     else if (kind === "blocks") this.fillOrbs(t, true);
     else if (kind === "year") this.fillYear(t);
@@ -1211,6 +1231,59 @@ export class BrainScene {
     }
   }
 
+  /** A tree: every folder is a branch, newest growth at the tips. */
+  private fillTree(t: Float32Array) {
+    const { data, n } = this;
+    const rnd = mulberry32(61), gauss = this.gaussFn(rnd), G = Math.max(1, data.groups.length);
+    for (let i = 0; i < n; i++) {
+      const g = Math.min(G - 1, data.nodes[i].group);
+      if (rnd() < 0.1) { t[i * 3] = gauss() * 5; t[i * 3 + 1] = -240 + rnd() * 230; t[i * 3 + 2] = gauss() * 5; continue; }
+      const a = g * 2.399963, base = -170 + (g / G) * 190, u = Math.pow(rnd(), 0.8), len = 120 + (1 - g / G) * 90, r = u * len;
+      const leaf = u > 0.6 ? 18 : 6;
+      t[i * 3] = Math.cos(a) * r + gauss() * leaf; t[i * 3 + 1] = base + u * 110 + Math.sin(u * Math.PI) * 24 + gauss() * leaf; t[i * 3 + 2] = Math.sin(a) * r + gauss() * leaf;
+    }
+  }
+
+  /** Mountains: one ridge per folder, higher where a note has more links. */
+  private fillMountains(t: Float32Array) {
+    const { data, n } = this;
+    const rnd = mulberry32(62), gauss = this.gaussFn(rnd), G = Math.max(1, Math.min(14, data.groups.length));
+    for (let i = 0; i < n; i++) {
+      const nd = data.nodes[i], g = Math.min(G - 1, nd.group), x = (rnd() - 0.5) * 620;
+      const h = (Math.sin(x * 0.012 + g * 1.7) * 0.5 + Math.sin(x * 0.031 + g) * 0.22 + 0.75) * 150 + Math.min(70, nd.deg * 4);
+      t[i * 3] = x; t[i * 3 + 1] = h - 110 + gauss() * 4; t[i * 3 + 2] = (g - G / 2) * 46 + gauss() * 6;
+    }
+  }
+
+  /** Year rings: one ring per year, the oldest in the middle. */
+  private fillRings(t: Float32Array) {
+    const { data, n } = this;
+    const rnd = mulberry32(63), gauss = this.gaussFn(rnd), span = Math.max(1, this.tMax - this.tMin), R = Math.max(4, Math.min(14, Math.round(span / (86400000 * 365)) + 1));
+    for (let i = 0; i < n; i++) {
+      const f = (data.nodes[i].mtime - this.tMin) / span, k = Math.min(R - 1, Math.floor(f * R)), a = (f * R - k) * Math.PI * 2 + gauss() * 0.04, d = 50 + k * 32 + gauss() * 3;
+      t[i * 3] = Math.cos(a) * d; t[i * 3 + 1] = gauss() * 3; t[i * 3 + 2] = Math.sin(a) * d;
+    }
+  }
+
+  // ---- a floor grid under the shape ----
+  private gridObj: THREE.Object3D | null = null;
+  setGrid(kind: GridKind) {
+    this.opt.grid = kind;
+    if (this.gridObj) { this.world.remove(this.gridObj); this.gridObj.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose(); (m.material as THREE.Material | undefined)?.dispose(); }); this.gridObj = null; }
+    if (kind === "none") return;
+    const col = new THREE.Color(this.groupColor(0));
+    let g: THREE.Object3D;
+    if (kind === "dots") {
+      const pts: number[] = []; for (let x = -20; x <= 20; x++) for (let z = -20; z <= 20; z++) pts.push(x * 36, 0, z * 36);
+      const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+      g = new THREE.Points(geo, new THREE.PointsMaterial({ color: col, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0.45, depthWrite: false }));
+    } else {
+      const h = kind === "grid" ? new THREE.GridHelper(1440, 40, col, col) : new THREE.PolarGridHelper(720, 12, 16, 96, col, col);
+      const m = h.material as THREE.LineBasicMaterial; m.transparent = true; m.opacity = 0.22; m.depthWrite = false; g = h;
+    }
+    g.position.y = -230; this.gridObj = g; this.world.add(g);
+  }
+
   private buildGalaxyRings() {
     return; // rings removed: the arms carry the shape
     while (this.rings.children.length) {
@@ -1540,7 +1613,7 @@ export class BrainScene {
   }
 
   private updatePills() {
-    if (!this.opt.labels || this.opt.layout === "blackhole" || this.opt.layout === "human" || this.opt.layout === "galaxy") { for (const p of this.pills) p.el.style.display = "none"; return; }
+    if (!this.opt.labels || NO_PILLS.has(this.opt.layout)) { for (const p of this.pills) p.el.style.display = "none"; return; }
     this.frameNo++;
     const G = this.data.groups.length;
     if (this.frameNo % 12 === 1) {

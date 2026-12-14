@@ -8,8 +8,21 @@ export interface BrainUiCtx {
   activePath(): string | null;
 }
 
+export interface BrainApi {
+  opts: BrainOptions;
+  layouts: typeof LAYOUTS;
+  palettes: typeof PALETTES;
+  order: string[];
+  setForm(id: LayoutKind): void;
+  setTheme(id: string): void;
+  setGrid(g: GridKind): void;
+  colorBy(c: ColorBy): void;
+  apply(): void;
+}
+
 export interface BrainUi {
   scene: BrainScene | null;
+  api?: BrainApi;
   onFileOpen(path: string): void;
   dispose(): void;
 }
@@ -265,6 +278,7 @@ export function renderBrain(root: HTMLElement, data: GraphData, ctx: BrainUiCtx)
   sw(right, "Labels", opts.labels, (v) => { opts.labels = v; apply(); });
   sw(right, "All links", opts.links > 0.7, (v) => { opts.links = v ? 1 : 0.35; apply(); });
   sw(right, "Pulses", opts.pulses, (v) => { opts.pulses = v; apply(); });
+  ui.api = { opts, layouts: LAYOUTS, palettes: PALETTES, order: PALETTE_ORDER, setForm, setTheme: (id) => themeBtns[id]?.click(), setGrid: (g) => { opts.grid = g; scene?.setGrid(g); saveOptions(opts); }, colorBy: (c) => { opts.colorBy = c; scene?.setColorBy(c); colorSel.value = c; saveOptions(opts); }, apply };
 
   h("div", "mb-glass-title", "Motion", right);
   sw(right, "Turning", opts.rotate, (v) => { opts.rotate = v; apply(); });

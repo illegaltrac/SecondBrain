@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.1
+
+- New sidebar on the left with the pages, your top folders with note counts, New note and Settings
+- Home now floats over the graph: today, AI activity, calendar, weather and recent notes, with one box at the bottom to ask your vault
+- Three new graph shapes: Tree, Mountains and Year rings. Globe is now called Planet
+- Optional floor under the graph: grid, polar or dots
+- Customize has tabs (View, Notes, AI, General) and picture previews of every shape
+- Fixed the graph's old side panel showing behind the sidebar, and the sidebar covering the status bar
+
 ## 0.4.0
 
 - Graph is now the main page: a tab strip over it opens Home, Universe, Calendar, Today, Search, AI, Ask, Stats and Custom as glass panels on top of the graph (Esc or the Graph tab brings the graph back)

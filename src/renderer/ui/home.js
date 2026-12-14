@@ -1,5 +1,6 @@
 // Home (widgets) and Universe (particle galaxy). Plain DOM + canvas, loaded on first use.
 const el = (tag, cls, text, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (parent) parent.append(e); return e; };
+import { drawShape } from "./shapes";
 const NOTE_RE = /\.(md|markdown)$/i;
 
 // ---------- categories: top-level folders, each with a stable colour ----------
@@ -25,115 +26,72 @@ async function loadWeather(city) {
 
 // ================= HOME =================
 export function renderHome(root, ctx) {
-  root.replaceChildren(); root.className = "hm-root";
-  const disposers = [];
-  const recs = ctx.recs, cats = categories(recs);
-  const page = el("div", "hm-page", null, root);
+  root.replaceChildren(); root.className = "hm-root hm-float";
+  const disposers = [], recs = ctx.recs, hide = widgetsHidden();
+  const colL = el("div", "hm-col hm-colL", null, root), colR = el("div", "hm-col hm-colR", null, root), dock = el("div", "hm-dock", null, root);
+  const card = (col, title) => { const c = el("section", "hm-card", null, col); if (hide.has(title)) c.style.display = "none"; el("div", "hm-title", title, c); return el("div", "hm-body", null, c); };
 
-  // header: greeting, clock, actions
-  const head = el("div", "hm-head", null, page);
-  const hl = el("div", "hm-hl", null, head);
-  const greet = el("div", "hm-greet", null, hl), clock = el("div", "hm-clock", null, hl), sub = el("div", "hm-sub", `${ctx.vaultName}  /  ${recs.length.toLocaleString()} notes  /  ${cats.length} categories`, hl);
-  const tick = () => { const d = new Date(), h = d.getHours(); greet.textContent = h < 5 ? "Still up" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; clock.textContent = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + "  " + d.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" }); };
-  tick(); const ct = setInterval(tick, 15000); disposers.push(() => clearInterval(ct));
-  const act = el("div", "hm-actions", null, head);
-  const rec = el("button", "hm-btn hm-rec", "Record", act); rec.title = "Quick capture (Ctrl+Alt+R)"; rec.onclick = () => ctx.record();
-  const ask = el("button", "hm-btn", "Ask AI", act); ask.onclick = () => ctx.go("chat");
-  const uni = el("button", "hm-btn", "Universe", act); uni.onclick = () => ctx.go("universe");
+  // top right: the one loud control
+  const top = el("div", "hm-topright", null, root);
+  const rec = el("button", "hm-rec", "Record", top); rec.title = "Quick capture (Ctrl+Alt+R)"; rec.onclick = () => ctx.record();
 
-  const grid = el("div", "hm-grid", null, page);
-  const hide = widgetsHidden();
-  const card = (title, cls = "") => { const c = el("section", "hm-card " + cls, null, grid); if (hide.has(title)) c.style.display = "none"; el("div", "hm-title", title, c); return el("div", "hm-body", null, c); };
-
-  // today
-  const today = card("Today", "hm-today");
-  const todayPath = ctx.dailyPath(new Date());
-  const have = ctx.exists(todayPath);
-  el("div", "hm-big", new Date().toLocaleDateString([], { weekday: "long" }), today);
-  el("div", "hm-dim", new Date().toLocaleDateString([], { month: "long", day: "numeric", year: "numeric" }), today);
-  const tb = el("button", "hm-btn hm-accent", have ? "Open today's note" : "Start today's note", today); tb.onclick = () => ctx.openDaily(new Date());
+  // left: today + AI activity
+  const today = card(colL, "Today");
   const startOf = new Date(); startOf.setHours(0, 0, 0, 0);
-  const editedToday = recs.filter((r) => r.mtime >= startOf.getTime());
-  el("div", "hm-dim", `${editedToday.length} note${editedToday.length === 1 ? "" : "s"} touched today`, today);
+  const touched = recs.filter((r) => r.mtime >= startOf.getTime()).sort((a, b) => b.mtime - a.mtime);
+  const have = ctx.exists(ctx.dailyPath(new Date()));
+  const tb = el("button", "hm-line", have ? "Open today's note" : "Start today's note", today); tb.onclick = () => ctx.openDaily(new Date());
+  touched.slice(0, 4).forEach((r) => { const a = el("button", "hm-line hm-sub", null, today); el("span", null, r.title, a); el("small", null, ago(r.mtime), a); a.onclick = () => ctx.open(r.path); });
+  if (!touched.length) el("div", "hm-dim", "Nothing edited yet today.", today);
 
-  // weather
-  const wx = card("Weather", "hm-wx");
-  const drawWx = async () => {
-    wx.replaceChildren(); const city = ctx.getCity();
-    if (!city) { const f = el("form", "hm-city", null, wx); const i = el("input", null, null, f); i.placeholder = "Your city"; el("button", "hm-btn", "Show weather", f); f.onsubmit = (e) => { e.preventDefault(); if (i.value.trim()) { ctx.setCity(i.value.trim()); drawWx(); } }; el("div", "hm-dim", "Only the city name is sent to Open-Meteo.", wx); return; }
-    el("div", "hm-dim", "Loading...", wx);
-    try {
-      const w = await loadWeather(city); wx.replaceChildren();
-      el("div", "hm-temp", `${w.t}${w.unit}`, wx); el("div", "hm-big", WX[w.code] || "Weather", wx);
-      el("div", "hm-dim", `${w.place}   H ${w.hi}  L ${w.lo}   wind ${w.wind} km/h`, wx);
-      const ch = el("button", "hm-link", "change city", wx); ch.onclick = () => { ctx.setCity(""); drawWx(); };
-    } catch (e) { wx.replaceChildren(); el("div", "hm-dim", "Could not load weather (" + (e.message || e) + ")", wx); const ch = el("button", "hm-link", "change city", wx); ch.onclick = () => { ctx.setCity(""); drawWx(); }; }
-  };
-  drawWx();
-
-  // calendar
-  const cal = card("Calendar", "hm-cal");
-  let view = new Date(); view.setDate(1);
-  const byDay = new Map();
-  for (const r of recs) { const k = ymd(new Date(r.mtime)); (byDay.get(k) || byDay.set(k, []).get(k)).push(r); }
-  const dayList = el("div", "hm-daylist", null, cal.parentElement);
-  const drawCal = () => {
-    cal.replaceChildren();
-    const nav = el("div", "hm-calnav", null, cal);
-    const pv = el("button", "hm-ib", "<", nav), lab = el("b", null, view.toLocaleDateString([], { month: "long", year: "numeric" }), nav), nx = el("button", "hm-ib", ">", nav);
-    pv.onclick = () => { view.setMonth(view.getMonth() - 1); drawCal(); }; nx.onclick = () => { view.setMonth(view.getMonth() + 1); drawCal(); };
-    const g = el("div", "hm-calgrid", null, cal);
-    ["M", "T", "W", "T", "F", "S", "S"].forEach((d) => el("i", "hm-dow", d, g));
-    const first = (view.getDay() + 6) % 7, days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate(), now = ymd(new Date());
-    for (let i = 0; i < first; i++) el("span", "hm-day off", "", g);
-    for (let d = 1; d <= days; d++) {
-      const key = ymd(new Date(view.getFullYear(), view.getMonth(), d)), n = (byDay.get(key) || []).length;
-      const b = el("button", "hm-day" + (key === now ? " now" : "") + (n ? " has" : ""), String(d), g);
-      if (n) b.style.setProperty("--lvl", Math.min(1, 0.25 + n / 12));
-      b.title = n ? `${n} note${n > 1 ? "s" : ""} edited` : "";
-      b.onclick = () => {
-        dayList.replaceChildren(); const list = byDay.get(key) || [];
-        el("div", "hm-sub", `${key}: ${list.length} note${list.length === 1 ? "" : "s"} edited`, dayList);
-        list.slice(0, 8).forEach((r) => { const a = el("button", "hm-row", r.title, dayList); a.onclick = () => ctx.open(r.path); });
-        const dn = el("button", "hm-row hm-accent2", ctx.exists(ctx.dailyPath(new Date(view.getFullYear(), view.getMonth(), d))) ? "Open that day's note" : "Create that day's note", dayList); dn.onclick = () => ctx.openDaily(new Date(view.getFullYear(), view.getMonth(), d));
-      };
-    }
-  };
-  drawCal();
-
-  // categories
-  const cc = card("Categories", "hm-wide");
-  const cg = el("div", "hm-cats", null, cc);
-  const maxC = cats[0] ? cats[0].count : 1;
-  cats.slice(0, 24).forEach((c) => {
-    const b = el("button", "hm-cat", null, cg); b.style.setProperty("--c", catColor(c.name));
-    el("i", "hm-dot", null, b); const t = el("span", "hm-cat-t", null, b); el("b", null, c.name, t); el("small", null, `last ${ago(c.last)}`, t);
-    el("em", null, c.count.toLocaleString(), b); const bar = el("u", "hm-bar", null, b); bar.style.width = Math.max(4, (c.count / maxC) * 100) + "%";
-    b.onclick = () => ctx.openFolder(c.name);
-  });
-
-  // AI activity
-  const af = card("AI activity", "hm-ai");
-  const feed = el("div", "hm-feed", null, af);
-  const VERB = { read: "is reading", search: "searched", write: "wrote" };
+  const af = card(colL, "AI activity"), feed = el("div", "hm-feed", null, af);
+  const VERB = { read: "reading", search: "searched", write: "wrote" };
   const drawFeed = () => {
     feed.replaceChildren(); const list = ctx.activity();
-    if (!list.length) { el("div", "hm-dim", "Nothing yet. When your AI searches or reads the vault, it shows up here live.", feed); return; }
-    list.slice(0, 8).forEach((ev) => { const r = el("div", "hm-ev hm-ev-" + ev.kind, null, feed); el("i", null, null, r); const t = el("span", null, null, r); el("b", null, ev.who, t); t.append(` ${VERB[ev.kind] || ev.kind}${ev.q ? ` "${ev.q.slice(0, 36)}"` : ""} `); if (ev.paths[0]) { const a = el("a", null, ev.paths[0].split("/").pop().replace(NOTE_RE, "") + (ev.paths.length > 1 ? ` +${ev.paths.length - 1}` : ""), t); a.onclick = () => ctx.open(ev.paths[0]); } el("small", null, ago(ev.t), r); });
+    if (!list.length) { el("div", "hm-dim", "Quiet. Your AI shows up here when it reads the vault.", feed); return; }
+    list.slice(0, 5).forEach((ev) => { const r = el("button", "hm-line", null, feed); const t = el("span", null, `${ev.who} ${VERB[ev.kind] || ev.kind}${ev.paths[0] ? " " + ev.paths[0].split("/").pop().replace(NOTE_RE, "") : ""}`, r); void t; el("small", null, ago(ev.t), r); if (ev.paths[0]) r.onclick = () => ctx.open(ev.paths[0]); });
   };
   drawFeed(); disposers.push(ctx.onActivity(drawFeed));
   const ft = setInterval(drawFeed, 20000); disposers.push(() => clearInterval(ft));
 
-  // recent
-  const rc = card("Recent notes", "hm-recent");
-  [...recs].sort((a, b) => b.mtime - a.mtime).slice(0, 9).forEach((r) => { const a = el("button", "hm-row", null, rc); a.style.setProperty("--c", catColor(catOf(r.path))); el("i", "hm-dot", null, a); el("span", null, r.title, a); el("small", null, ago(r.mtime), a); a.onclick = () => ctx.open(r.path); });
+  // right: calendar, weather, recent
+  const cal = card(colR, "Calendar");
+  const view = new Date(); view.setDate(1);
+  const byDay = new Map(); for (const r of recs) { const k = ymd(new Date(r.mtime)); (byDay.get(k) || byDay.set(k, []).get(k)).push(r); }
+  const drawCal = () => {
+    cal.replaceChildren();
+    const nav = el("div", "hm-calnav", null, cal), pv = el("button", "hm-ib", "<", nav); el("b", null, view.toLocaleDateString([], { month: "long", year: "numeric" }), nav); const nx = el("button", "hm-ib", ">", nav);
+    pv.onclick = () => { view.setMonth(view.getMonth() - 1); drawCal(); }; nx.onclick = () => { view.setMonth(view.getMonth() + 1); drawCal(); };
+    const g = el("div", "hm-calgrid", null, cal); ["M", "T", "W", "T", "F", "S", "S"].forEach((d) => el("i", "hm-dow", d, g));
+    const first = (view.getDay() + 6) % 7, days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate(), now = ymd(new Date());
+    for (let i = 0; i < first; i++) el("span", "hm-day off", "", g);
+    for (let d = 1; d <= days; d++) { const key = ymd(new Date(view.getFullYear(), view.getMonth(), d)), n = (byDay.get(key) || []).length; const b = el("button", "hm-day" + (key === now ? " now" : "") + (n ? " has" : ""), String(d), g); if (n) b.style.setProperty("--lvl", Math.min(1, 0.3 + n / 14)); b.title = n ? `${n} note${n > 1 ? "s" : ""} edited` : ""; b.onclick = () => ctx.go("calendar"); }
+  };
+  drawCal();
 
-  // vault pulse
-  const pl = card("Vault pulse", "hm-pulse");
-  const words = recs.reduce((a, r) => a + (r.words || 0), 0), links = recs.reduce((a, r) => a + (r.links || 0), 0);
-  [["notes", recs.length], ["words", words], ["links", links], ["categories", cats.length]].forEach(([l, n]) => { const t = el("div", "hm-stat", null, pl); el("b", null, n.toLocaleString(), t); el("small", null, l, t); });
+  const wx = card(colR, "Weather");
+  const drawWx = async () => {
+    wx.replaceChildren(); const city = ctx.getCity();
+    if (!city) { const f = el("form", "hm-city", null, wx); const i = el("input", null, null, f); i.placeholder = "City"; el("button", "hm-line hm-go", "Get weather", f); f.onsubmit = (e) => { e.preventDefault(); if (i.value.trim()) { ctx.setCity(i.value.trim()); drawWx(); } }; return; }
+    el("div", "hm-dim", "Loading...", wx);
+    try { const w = await loadWeather(city); wx.replaceChildren(); const r = el("div", "hm-wxrow", null, wx); el("div", "hm-temp", `${w.t}°`, r); const t = el("div", null, null, r); el("div", "hm-big", WX[w.code] || "Weather", t); el("div", "hm-dim", `${w.place}, high ${w.hi}°, low ${w.lo}°`, t); }
+    catch (e) { wx.replaceChildren(); el("div", "hm-dim", "Could not load weather: " + (e.message || e), wx); const ch = el("button", "hm-line", "Change city", wx); ch.onclick = () => { ctx.setCity(""); drawWx(); }; }
+  };
+  drawWx();
 
-  return { dispose() { disposers.forEach((f) => { try { f(); } catch { /* ignore */ } }); } };
+  const rc = card(colR, "Recent notes");
+  [...recs].sort((a, b) => b.mtime - a.mtime).slice(0, 5).forEach((r) => { const a = el("button", "hm-line", null, rc); el("span", null, r.title, a); el("small", null, ago(r.mtime), a); a.onclick = () => ctx.open(r.path); });
+
+  // bottom centre: the date, and one box to ask your vault
+  const d = new Date();
+  const hl = el("div", "hm-dockhead", null, dock); const dt = el("div", "hm-date", null, hl), tm = el("div", "hm-time", null, hl);
+  const tick = () => { const n = new Date(); dt.textContent = n.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" }); tm.textContent = n.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); };
+  tick(); const ct = setInterval(tick, 15000); disposers.push(() => clearInterval(ct)); void d;
+  const f = el("form", "hm-ask", null, dock), inp = el("input", null, null, f); inp.placeholder = `Ask your vault about ${recs.length.toLocaleString()} notes`; inp.spellcheck = false;
+  const go = el("button", "hm-askgo", "Ask", f); go.type = "submit";
+  f.onsubmit = (e) => { e.preventDefault(); const q = inp.value.trim(); if (q) ctx.ask(q); else ctx.go("chat"); };
+
+  return { dispose() { disposers.forEach((fn) => { try { fn(); } catch { /* ignore */ } }); } };
 }
 
 // ================= UNIVERSE =================
@@ -271,19 +229,29 @@ export function openRecord(ctx) {
 // ================= HUB: tab strip + panes (Calendar, Today, Search, AI, Custom) =================
 export const HUB_TABS = [
   ["brain", "Graph", "M12 8a4 4 0 100 8 4 4 0 000-8 M3 12c3-6 15-6 18 0 M3 12c3 6 15 6 18 0"], ["home", "Home", "M4 11l8-7 8 7 M6 10v10h12V10"],
+  ["notes", "Notes", "M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7"],
   ["universe", "Universe", "M6 7h.01 M17 5h.01 M12 12h.01 M19 15h.01 M7 18h.01 M14 19h.01"], ["calendar", "Calendar", "M5 6h14v14H5z M5 10h14 M9 3v4 M15 3v4"],
   ["today", "Today", "M12 4v2 M12 18v2 M4 12h2 M18 12h2 M7 7l1.5 1.5 M15.5 15.5L17 17 M17 7l-1.5 1.5 M8.5 15.5L7 17 M12 9a3 3 0 100 6 3 3 0 000-6"],
   ["find", "Search", "M11 5a6 6 0 100 12 6 6 0 000-12 M20 20l-4.5-4.5"], ["ai", "AI", "M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"],
   ["chat", "Ask", "M4 5h16v11H9l-5 4z"], ["dash", "Stats", "M4 20V10 M10 20V4 M16 20v-7 M22 20H2"], ["custom", "Custom", "M4 7h10 M18 7h2 M4 17h2 M10 17h10 M14 5v4 M8 15v4"],
 ];
-export function renderHubBar(bar, active, go) {
+export function renderHubBar(bar, active, go, extra) {
   bar.replaceChildren();
-  const inner = el("div", "hb-in", null, bar);
+  const head = el("div", "hs-head", null, bar); const lg = el("img", "hs-logo", null, head); lg.src = "../../build/logo.png"; lg.alt = ""; const ht = el("div", "hs-ht", null, head); el("b", null, extra.vault || "Vault", ht); el("small", null, `${extra.count.toLocaleString()} notes`, ht);
+  const nav = el("div", "hs-nav", null, bar);
   HUB_TABS.forEach(([id, label, d]) => {
-    const b = el("button", "hb-tab" + (id === active ? " on" : ""), null, inner);
+    const b = el("button", "hs-item" + (id === active ? " on" : ""), null, nav);
     b.innerHTML = `<svg viewBox="0 0 24 24"><path d="${d}"/></svg><span>${label}</span>`;
     b.onclick = () => go(id);
   });
+  if (extra.folders && extra.folders.length) {
+    el("div", "hs-label", "Folders", bar);
+    const fl = el("div", "hs-folders", null, bar);
+    extra.folders.slice(0, 40).forEach((c) => { const b = el("button", "hs-folder", null, fl); b.style.setProperty("--c", catColor(c.name)); el("i", null, null, b); el("span", null, c.name, b); el("em", null, c.count.toLocaleString(), b); b.onclick = () => extra.openFolder(c.name); });
+  }
+  const foot = el("div", "hs-foot", null, bar);
+  const nn = el("button", "hs-item", null, foot); nn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 5v14 M5 12h14"/></svg><span>New note</span>'; nn.onclick = () => extra.newNote();
+  const st = el("button", "hs-item", null, foot); st.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3 M12 18v3 M3 12h3 M18 12h3 M5.6 5.6l2.1 2.1 M16.3 16.3l2.1 2.1 M18.4 5.6l-2.1 2.1 M7.7 16.3l-2.1 2.1"/></svg><span>Settings</span>'; st.onclick = () => go("settings");
 }
 const HIDE_KEY = "sb-home-hide";
 export function widgetsHidden() { try { return new Set(JSON.parse(localStorage.getItem(HIDE_KEY)) || []); } catch { return new Set(); } }
@@ -292,9 +260,9 @@ function setHidden(set) { try { localStorage.setItem(HIDE_KEY, JSON.stringify([.
 export function renderPane(name, root, ctx) {
   root.replaceChildren(); root.className = "hm-root";
   const page = el("div", "hm-page", null, root);
-  const title = (t, s) => { const h = el("div", "hm-head", null, page); const hl = el("div", "hm-hl", null, h); el("div", "hm-greet", t, hl); if (s) el("div", "hm-clock", s, hl); return h; };
+  const title = (t) => { const h = el("div", "hm-head", null, page); const hl = el("div", "hm-hl", null, h); el("div", "hm-greet", t, hl); return h; };
   const disposers = [];
-  const dayRow = (host, r) => { const a = el("button", "hm-row", null, host); a.style.setProperty("--c", catColor(catOf(r.path))); el("i", "hm-dot", null, a); el("span", null, r.title, a); el("small", null, ago(r.mtime), a); a.onclick = () => ctx.open(r.path); };
+  const dayRow = (host, r) => { const a = el("button", "hm-row", null, host); el("span", null, r.title, a); el("small", null, ago(r.mtime), a); a.onclick = () => ctx.open(r.path); };
   const split = () => { const wrap = el("div", "pn-split", null, page); return [el("div", "hm-card", null, wrap), el("div", "hm-card", null, wrap)]; };
   if (name === "calendar") {
     title("Calendar", "Every day you edited notes lights up. Click a day to see what changed.");
@@ -321,7 +289,7 @@ export function renderPane(name, root, ctx) {
     };
     draw();
   } else if (name === "today") {
-    title("Today", new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" }));
+    title("Today");
     const [left, right] = split();
     el("div", "hm-title", "Today's note", left);
     const body = el("pre", "pn-note", "Loading...", left);
@@ -359,13 +327,85 @@ export function renderPane(name, root, ctx) {
     el("div", "hm-title", "Connection", right); el("div", "hm-dim", "Your AI talks to SecondBrain over MCP and the local API. It only gets the passages it asks for, which saves tokens.", right);
     const a = el("button", "hm-btn hm-accent", "Open Ask AI", right); a.onclick = () => ctx.go("chat");
   } else if (name === "custom") {
-    title("Customize", "Pick what Home shows, where your weather comes from, and where the app opens.");
-    const [left, right] = split();
-    el("div", "hm-title", "Home widgets", left); const hid = widgetsHidden();
-    ["Today", "Weather", "Calendar", "Categories", "AI activity", "Recent notes", "Vault pulse"].forEach((w) => { const l = el("label", "pn-toggle", null, left); const cb = el("input", null, null, l); cb.type = "checkbox"; cb.checked = !hid.has(w); el("span", null, w, l); cb.onchange = () => { if (cb.checked) hid.delete(w); else hid.add(w); setHidden(hid); }; });
-    el("div", "hm-dim", "Changes apply the next time you open Home.", left);
-    el("div", "hm-title", "Weather city", right); const f = el("form", "hm-city", null, right), i = el("input", null, null, f); i.value = ctx.getCity(); i.placeholder = "City"; el("button", "hm-btn", "Save", f); f.onsubmit = (e) => { e.preventDefault(); ctx.setCity(i.value.trim()); ctx.toast("Weather city saved"); };
-    const s = el("div", "hm-title", "More", right); s.style.marginTop = "18px"; const st = el("button", "hm-btn", "Colours, fonts and layout...", right); st.onclick = () => ctx.go("settings");
+    title("Customize");
+    const store = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+    const tabs = el("div", "cz-tabs", null, page), body = el("div", "cz-body", null, page);
+    const TABS = ["View", "Notes", "AI", "General"]; let cur = store("sb-cz-tab", "View");
+    const draw = () => {
+      tabs.replaceChildren(); body.replaceChildren();
+      TABS.forEach((t) => { const b = el("button", "cz-tab" + (t === cur ? " on" : ""), t, tabs); b.onclick = () => { cur = t; try { localStorage.setItem("sb-cz-tab", JSON.stringify(t)); } catch { /* ignore */ } draw(); }; });
+      if (cur === "View") drawView(); else if (cur === "Notes") drawNotes(); else if (cur === "AI") drawAi(); else drawGeneral();
+    };
+    const sectionTitle = (t, host) => el("div", "cz-h", t, host || body);
+    const drawView = () => {
+      const api = ctx.brainApi();
+      if (!api) { el("div", "hm-dim", "Open the Graph tab once so the shapes can load, then come back here.", body); return; }
+      sectionTitle("Shape");
+      const grid = el("div", "cz-shapes", null, body);
+      const cards = {};
+      const palette = () => api.palettes[api.opts.palette] || api.palettes.aurora;
+      api.layouts.forEach((l) => {
+        const c = el("button", "cz-shape" + (api.opts.layout === l.id ? " on" : ""), null, grid);
+        const cv = el("canvas", null, null, c); cv.width = 320; cv.height = 190;
+        el("span", null, l.label, c); cards[l.id] = { c, cv };
+        c.onclick = () => { api.setForm(l.id); for (const k in cards) cards[k].c.classList.toggle("on", k === l.id); ctx.toast(l.label); };
+      });
+      const paint = () => { for (const l of api.layouts) drawShape(cards[l.id].cv, l.id, palette()); };
+      paint();
+
+      sectionTitle("Colours");
+      const th = el("div", "cz-themes", null, body);
+      const sw = {};
+      api.order.forEach((id) => {
+        const p = api.palettes[id], b = el("button", "cz-theme" + (api.opts.palette === id ? " on" : ""), null, th);
+        el("i", null, null, b).style.background = `linear-gradient(135deg, ${p[0]}, ${p[1 % p.length]} 55%, ${p[2 % p.length]})`;
+        el("span", null, id[0].toUpperCase() + id.slice(1), b); sw[id] = b;
+        b.onclick = () => { api.setTheme(id); for (const k in sw) sw[k].classList.toggle("on", k === id); paint(); };
+      });
+      sectionTitle("Colour notes by");
+      const cb = el("div", "cz-pills", null, body);
+      [["folder", "Folder"], ["age", "Age"], ["links", "Links"]].forEach(([v, t]) => { const b = el("button", "cz-pill" + (api.opts.colorBy === v ? " on" : ""), t, cb); b.onclick = () => { api.colorBy(v); [...cb.children].forEach((x) => x.classList.toggle("on", x === b)); }; });
+
+      sectionTitle("Grid");
+      const gs = el("div", "cz-grids", null, body);
+      [["none", "None"], ["grid", "Grid"], ["polar", "Polar"], ["dots", "Dots"]].forEach(([v, t]) => {
+        const b = el("button", "cz-grid" + (api.opts.grid === v ? " on" : ""), null, gs);
+        const cv = el("canvas", null, null, b); cv.width = 160; cv.height = 90; const g = cv.getContext("2d"); g.strokeStyle = "rgba(255,255,255,.45)"; g.fillStyle = "rgba(255,255,255,.6)"; g.lineWidth = 1;
+        if (v === "grid") { for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(20 + i * 15, 60 - i * 0.2); g.lineTo(60 + i * 10, 15); g.stroke(); } for (let k = 0; k < 5; k++) { g.beginPath(); g.moveTo(20 - k * 4, 60 - k * 11); g.lineTo(140 + k * 4, 60 - k * 11); g.stroke(); } }
+        if (v === "polar") { for (let k = 1; k <= 4; k++) { g.beginPath(); g.ellipse(80, 48, k * 22, k * 9, 0, 0, 6.283); g.stroke(); } for (let a = 0; a < 6.283; a += 0.52) { g.beginPath(); g.moveTo(80, 48); g.lineTo(80 + Math.cos(a) * 88, 48 + Math.sin(a) * 36); g.stroke(); } }
+        if (v === "dots") { for (let x = 0; x < 9; x++) for (let z = 0; z < 5; z++) { g.beginPath(); g.arc(24 + x * 14 + z * 3, 18 + z * 14, 1.6, 0, 6.283); g.fill(); } }
+        el("span", null, t, b); b.onclick = () => { api.setGrid(v); [...gs.children].forEach((x) => x.classList.toggle("on", x === b)); };
+      });
+
+      sectionTitle("Motion and size");
+      const row = (label, min, max, val, on) => { const r = el("label", "cz-slider", null, body); el("span", null, label, r); const i = el("input", null, null, r); i.type = "range"; i.min = min; i.max = max; i.value = val; const v = el("em", null, `${val}%`, r); i.oninput = () => { v.textContent = i.value + "%"; on(+i.value / 100); }; };
+      row("Spread", 100, 190, Math.round(api.opts.spread * 100), (v) => { api.opts.spread = v; api.apply(); });
+      row("Point size", 40, 220, Math.round(api.opts.size * 100), (v) => { api.opts.size = v; api.apply(); });
+      row("Glow", 0, 200, Math.round(api.opts.glow * 100), (v) => { api.opts.glow = v; api.apply(); });
+      row("Speed", 10, 300, Math.round(api.opts.speed * 100), (v) => { api.opts.speed = v; api.apply(); });
+      const tg = (label, key) => { const l = el("label", "pn-toggle", null, body); const cb2 = el("input", null, null, l); cb2.type = "checkbox"; cb2.checked = !!api.opts[key]; el("span", null, label, l); cb2.onchange = () => { api.opts[key] = cb2.checked; api.apply(); }; };
+      tg("Slowly turn", "rotate"); tg("Show labels", "labels"); tg("Pulses when an AI reads", "pulses");
+    };
+    const drawNotes = () => {
+      sectionTitle("Home widgets");
+      const hid = widgetsHidden();
+      ["Today", "AI activity", "Calendar", "Weather", "Recent notes"].forEach((w) => { const l = el("label", "pn-toggle", null, body); const cb = el("input", null, null, l); cb.type = "checkbox"; cb.checked = !hid.has(w); el("span", null, w, l); cb.onchange = () => { if (cb.checked) hid.delete(w); else hid.add(w); setHidden(hid); }; });
+      el("div", "hm-dim", "Changes apply the next time you open Home.", body);
+      sectionTitle("Weather city");
+      const f = el("form", "hm-city", null, body), i = el("input", null, null, f); i.value = ctx.getCity(); i.placeholder = "City"; el("button", "hm-btn", "Save", f); f.onsubmit = (e) => { e.preventDefault(); ctx.setCity(i.value.trim()); ctx.toast("Weather city saved"); };
+    };
+    const drawAi = () => {
+      sectionTitle("Your AI");
+      el("div", "hm-dim", "Pick which AI answers in Ask and see what it reads. It only gets the passages it asks for.", body);
+      const a = el("button", "hm-btn hm-accent", "Open connections", body); a.onclick = () => ctx.go("chat");
+      const b = el("button", "hm-btn", "See live activity", body); b.onclick = () => ctx.go("ai");
+    };
+    const drawGeneral = () => {
+      sectionTitle("App");
+      el("div", "hm-dim", "Accent colour, fonts, layout, shortcuts, plugins and updates live in Settings.", body);
+      const a = el("button", "hm-btn hm-accent", "Open Settings", body); a.onclick = () => ctx.go("settings");
+    };
+    draw();
   }
   return { dispose() { disposers.forEach((f) => { try { f(); } catch { /* ignore */ } }); } };
 }

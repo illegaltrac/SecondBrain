@@ -1,7 +1,7 @@
 {
   "name": "secondbrain",
   "productName": "SecondBrain",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "A fast markdown vault app: 3D brain graph, dashboard, AI chat, and a plugin system. Opens vaults with 100k+ files in seconds.",
   "main": "src/main/main.js",
   "license": "MIT",

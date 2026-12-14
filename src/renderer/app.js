@@ -473,6 +473,7 @@ let homeH = null, uniH = null, homeTok = 0, uniTok = 0;
 const homeCtx = () => ({
   vaultName: S.vault ? S.vault.name : "", recs: S.recs, exists: (p) => S.recs.some((r) => r.path === p), dailyPath, openDaily,
   open: (p) => openPath(p), go: (v) => setView(v), record: openRecord,
+  ask: (q) => { setView("chat"); setTimeout(() => { $("#chat-in").value = q; $("#chat-send").click(); }, 80); },
   openFolder: (name) => { setView("notes"); if (name !== "(root)") { S.expanded.add(name); keep("sb-expanded", [...S.expanded]); refreshTree(); } },
   getCity: () => store("sb-city", ""), setCity: (c) => keep("sb-city", c),
   activity: () => S.activity,
@@ -505,7 +506,7 @@ async function drawHubBar(v) {
   const on = HUB_VIEWS.has(v); bar.hidden = !on; $("#app").classList.toggle("hubbed", on); $("#app").classList.toggle("hub-over", on && v !== "brain");
   if (!on) return;
   const m = await loadHome(); if (S.view !== v) return;
-  m.renderHubBar(bar, v, (id) => setView(id));
+  m.renderHubBar(bar, v, (id) => setView(id), { vault: S.vault ? S.vault.name : "", count: S.recs.length, folders: m.categories(S.recs), openFolder: homeCtx().openFolder, newNote: () => opNewNote("") });
 }
 async function openPane(name) {
   const hostEl = $("#v-hub"); hostEl.innerHTML = ""; const tok = ++paneTok;
@@ -514,6 +515,7 @@ async function openPane(name) {
   paneH = m.renderPane(name, root, Object.assign(homeCtx(), {
     readDaily: async () => { try { return await sb.read(dailyPath(new Date())); } catch { return ""; } },
     search: (q) => sb.search(q), toast, tokenLine: () => "",
+    brainApi: () => (S.brain && S.brain.api) || null,
   }));
 }
 function closePane() { paneTok++; if (paneH) { try { paneH.dispose(); } catch { /* ignore */ } paneH = null; } $("#v-hub").innerHTML = ""; }
