@@ -5,8 +5,24 @@ on:
 permissions:
   contents: write
 jobs:
+  create:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create the draft release (one release that every platform uploads into)
+        shell: bash
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          awk -v v="$V" '$0 ~ "^## "v"( |$)" {f=1; next} f && /^## / {exit} f' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "See CHANGELOG.md" > notes.md
+          gh release create "$GITHUB_REF_NAME" --draft --title "SecondBrain $V" --notes-file notes.md
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   build:
+    needs: create
     strategy:
+      fail-fast: false
       matrix:
         os: [windows-latest, macos-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
@@ -17,28 +33,31 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - name: Build and publish the release (installers + auto-update files)
+      - name: Build and upload installers and auto-update files
         run: npx electron-builder --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Use the CHANGELOG section as the release notes
-        if: matrix.os == 'ubuntu-latest'
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run build
+      - name: Attach the app bundle (what copies run from source download to update themselves)
         shell: bash
         run: |
-          V="${GITHUB_REF_NAME#v}"
-          awk -v v="$V" '$0 ~ "^## "v"( |$)" {f=1; next} f && /^## / {exit} f' CHANGELOG.md > notes.md
-          [ -s notes.md ] || echo "See CHANGELOG.md" > notes.md
-          gh release edit "$GITHUB_REF_NAME" --notes-file notes.md --draft=false
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Attach the app bundle (what source-run copies download to update themselves)
-        if: matrix.os == 'ubuntu-latest'
-        shell: bash
-        run: |
-          mkdir -p bundle
+          mkdir -p bundle/build
           cp -r src mcp cli skills community plugins docs package.json CHANGELOG.md README.md LICENSE llms.txt AGENTS.md sb.mjs bundle/ 2>/dev/null || true
-          mkdir -p bundle/build && cp build/icon.* build/logo.* bundle/build/ 2>/dev/null || true
+          cp build/icon.* build/logo.* bundle/build/ 2>/dev/null || true
           (cd bundle && zip -qr ../secondbrain-app.zip .)
           gh release upload "$GITHUB_REF_NAME" secondbrain-app.zip --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish the release
+        run: gh release edit "$GITHUB_REF_NAME" --draft=false
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

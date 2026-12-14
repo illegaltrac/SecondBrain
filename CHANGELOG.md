@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4
+
+- Fixed releases: Windows and Mac installers are now attached to the same release as the app bundle, so every platform can update
+
 ## 0.3.3
 
 - Updating no longer needs a download: click Update now and SecondBrain downloads the new version, installs it and restarts itself
