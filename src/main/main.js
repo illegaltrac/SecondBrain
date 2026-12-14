@@ -14,6 +14,7 @@ const builder = require("./plugin-builder");
 const { Stats } = require("./tokens");
 const community = require("./community");
 const ops = require("./vault-ops");
+const updater = require("./updater");
 
 app.setAppUserModelId("SecondBrain");
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -341,5 +342,5 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); return { action: "deny" }; });
 }
 
-app.whenReady().then(() => { state.control.token = agentToken(); state.settings = loadCfg().settings || {}; state.control.enabled = loadCfg().agentControl !== false; startApi(() => state, Number(process.env.SB_PORT) || Number(state.settings.apiPort) || undefined); createWindow(); });
+app.whenReady().then(() => { state.control.token = agentToken(); state.settings = loadCfg().settings || {}; state.control.enabled = loadCfg().agentControl !== false; startApi(() => state, Number(process.env.SB_PORT) || Number(state.settings.apiPort) || undefined); createWindow(); updater.init({ app, ipcMain, send, root: ROOT, getSettings: () => state.settings }); });
 app.on("window-all-closed", () => app.quit());

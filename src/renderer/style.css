@@ -356,3 +356,10 @@ body.no-tabs #tabs{display:none}
 .ctl-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .css-wrap small{display:block;color:var(--faint);margin-bottom:8px}
 #rail{background:color-mix(in srgb,var(--bg) 82%,#000)}
+
+/* updates */
+#upd-chip.upd{color:var(--acc);border:1px solid rgba(var(--acc-rgb),.5);border-radius:999px;padding:1px 10px;font-size:12px}
+#upd-chip.upd.ready{background:var(--acc);color:#1b1206;font-weight:700}
+#upd-modal{position:fixed;inset:0;background:rgba(2,3,8,.6);display:flex;justify-content:center;align-items:flex-start;padding-top:10vh;z-index:95;animation:fadein .12s ease-out}
+#upd-modal .box{width:min(620px,92vw);max-height:76vh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line2);border-radius:16px;padding:18px 20px 14px;box-shadow:0 24px 70px #000}
+#upd-modal h3{margin:0 0 10px;color:#fff}.upd-body{overflow:auto;line-height:1.6;color:var(--text)}.upd-body h2{font-size:15px;margin:4px 0 8px}.upd-body ul{padding-left:20px}

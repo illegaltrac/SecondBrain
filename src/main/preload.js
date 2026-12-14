@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld("sb", {
   plugins: { remove: inv("plugins:remove"), prompt: inv("plugins:prompt"), build: inv("plugins:build"), list: inv("plugins:list"), enable: inv("plugins:enable"), folder: inv("plugins:folder"), dataGet: inv("plugins:data:get"), dataSet: inv("plugins:data:set") },
   community: { registry: inv("community:registry"), setRegistry: inv("community:setRegistry"), install: inv("community:install"), installFile: inv("community:installFile"), installUrl: inv("community:installUrl"), mine: inv("community:mine"), export: inv("community:export") },
   mcp: { status: inv("mcp:status"), ask: inv("mcp:ask"), cancel: inv("mcp:cancel") },
+  updates: { check: inv("update:check"), state: inv("update:state"), install: inv("update:install"), changelog: inv("update:changelog") },
   fsops: { rename: inv("fs:rename"), trash: inv("fs:trash"), mkdir: inv("fs:mkdir") },
   cfg: { get: inv("cfg:get"), set: inv("cfg:set") },
   paths: inv("app:paths"), openPath: inv("app:openPath"),

@@ -585,6 +585,47 @@ $("#chat-clear").onclick = () => { S.chat = []; keep("sb-chat", []); renderChat(
 $("#chat-target").onchange = () => keep("sb-target", $("#chat-target").value);
 fillProviders();
 
+// ---------- updates + update log ----------
+const UPD = { s: null };
+function mdSection(md, ver) {   // the "## <ver>" block of CHANGELOG.md (or the newest one)
+  const parts = md.split(/^## /m).slice(1);
+  const hit = parts.find((p) => p.startsWith(ver)) || parts[0] || "";
+  return hit ? "## " + hit.trim() : "";
+}
+function showUpdateLog(title, md, actions = []) {
+  document.getElementById("upd-modal")?.remove();
+  const m = mk("div", "", `<div class="box"><h3>${esc(title)}</h3><div class="upd-body"></div><div class="dlg-row"></div></div>`); m.id = "upd-modal";
+  const { html } = mdToHtml(md || "No notes for this version.", ""); m.querySelector(".upd-body").innerHTML = html;
+  const row0 = m.querySelector(".dlg-row");
+  for (const [label, fn, cls] of actions) { const b = mk("button", cls || "", esc(label)); b.onclick = () => { m.remove(); fn && fn(); }; row0.append(b); }
+  const close = mk("button", actions.length ? "" : "primary", actions.length ? "Later" : "Close"); close.onclick = () => m.remove(); row0.append(close);
+  m.onclick = (e) => { if (e.target === m) m.remove(); };
+  document.body.append(m);
+}
+function updateChip(s) {
+  UPD.s = s; const chip = $("#upd-chip"); if (!chip) return;
+  if (s.status === "ready") { chip.hidden = false; chip.textContent = "Restart to update to " + s.latest; chip.className = "ib upd ready"; }
+  else if (s.status === "downloading") { chip.hidden = false; chip.textContent = "Downloading update " + s.progress + "%"; chip.className = "ib upd"; }
+  else if (s.available) { chip.hidden = false; chip.textContent = "Update " + s.latest + " available"; chip.className = "ib upd"; }
+  else chip.hidden = true;
+}
+function openUpdate() {
+  const s = UPD.s; if (!s) return;
+  if (s.status === "ready") showUpdateLog("SecondBrain " + s.latest + " is ready", s.notes, [["Restart and update", () => sb.updates.install(), "primary"]]);
+  else if (s.available && s.packaged) showUpdateLog("SecondBrain " + s.latest + " is downloading", s.notes);
+  else if (s.available) showUpdateLog("SecondBrain " + s.latest + " is available", s.notes, [["Open the download page", () => sb.openExternal(s.url), "primary"]]);
+  else showUpdateLog("You are up to date", "SecondBrain " + s.current + " is the latest version.");
+}
+$("#upd-chip").onclick = openUpdate;
+sb.on("update:state", (s) => { const was = UPD.s && UPD.s.available; updateChip(s); if (s.available && !was && SET.toastAgent !== false) toast("SecondBrain " + s.latest + " is available", 5000); });
+sb.updates.state().then(updateChip).catch(() => {});
+// after an update, show what changed once
+(async () => {
+  const ver = S.info && S.info.version ? S.info.version : (await sb.appInfo()).version, last = store("sb-lastver", null);
+  keep("sb-lastver", ver);
+  if (last && last !== ver) { const md = mdSection(await sb.updates.changelog(), ver); if (md) showUpdateLog("What's new in " + ver, md); }
+})().catch(() => {});
+
 // ---------- colour wheel ----------
 const hsv2hex = (h, s, v) => { const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return "#" + [f(5), f(3), f(1)].map((x) => Math.round(x * 255).toString(16).padStart(2, "0")).join(""); };
 const hex2hsv = (hex) => { const r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, mx ? d / mx : 0, mx]; };
@@ -941,6 +982,12 @@ const SECTION_RENDER = {
   async about(b) {
     const p = await sb.paths();
     b.append(mk("p", "sdesc", `SecondBrain ${esc(S.info.version)}<br>A fast markdown vault app that makes AI use fewer tokens: 3D brain graph, dashboard, AI chat and plugins.`));
+    b.append(group("Updates"));
+    const us = UPD.s || {}; const stateText = us.available ? "Version " + us.latest + " is available." : us.latest ? "You are on the latest version." : "Not checked yet.";
+    const upRow = mk("div", "ctl-row");
+    upRow.append(btn("Check now", async () => { const s = await sb.updates.check(); updateChip(s); toast(s.error ? "Could not check: " + s.error : s.available ? "Version " + s.latest + " is available" : "You are up to date", 3500); renderSettings("about"); }), btn("Update log", async () => showUpdateLog("Update log", await sb.updates.changelog())));
+    b.append(row("SecondBrain " + S.info.version, stateText, upRow));
+    b.append(row("Check automatically", "Looks for new versions on GitHub every few hours. Installed copies download updates in the background.", toggleCtl((await sb.cfg.get()).autoUpdate !== false, (v) => sb.cfg.set({ autoUpdate: v }))));
     b.append(group("Folders"));
     b.append(row("App data", p.data, btn("Open", () => sb.openPath("data"))));
     b.append(row("Vault", p.vault || "none", btn("Open", () => sb.openPath("vault"))));

@@ -1,7 +1,7 @@
 {
   "name": "secondbrain",
   "productName": "SecondBrain",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A fast markdown vault app: 3D brain graph, dashboard, AI chat, and a plugin system. Opens vaults with 100k+ files in seconds.",
   "main": "src/main/main.js",
   "license": "MIT",
@@ -59,7 +59,8 @@
       "cli/**",
       "mcp/**",
       "docs/**",
-      "package.json"
+      "package.json",
+      "CHANGELOG.md"
     ],
     "win": {
       "icon": "build/icon.ico",
@@ -87,6 +88,20 @@
       "category": "Office"
     },
     "asar": false,
-    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}"
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "illegaltrac",
+        "repo": "SecondBrain"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/illegaltrac/SecondBrain.git"
   }
 }

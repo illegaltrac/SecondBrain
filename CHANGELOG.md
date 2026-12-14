@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - Settings > Customize: theme presets, colour wheel for background/panels/text/borders, corner roundness, text size, hide rail items/panels/tabs, custom CSS editor (live), theme export/import.
 - Galaxy form reworked into two spiral arms.
+- Auto-update: the app checks the GitHub release (every 6 hours, switch in Settings > About), downloads new versions in the background and offers "Restart to update". A "What's new" window shows the update log.
 - Ask AI now connects through MCP: copy-paste setup lines for Claude, Codex and others, live connection detection, and a two-way chat (`wait_for_user_message` + `say_in_app`).
-- CodeMirror editor with markdown highlighting and `[[wikilink]]` autocomplete, loaded only when you edit.
+- CodeMirror editor with markdown highlighting and wiki-link autocomplete, loaded only when you edit.
 - File tree context menus: new note/folder, rename (rewrites links), move to `.trash`, reveal, copy link. Remembers open folders.
 - Live file watching, cached index for instant startup, hidden-window test mode (`SB_TEST=1`).
 - Dashboard redesign: unified dark palette, smooth growth curve with hover tooltips, rounded heatmap, charts follow the accent colour.
