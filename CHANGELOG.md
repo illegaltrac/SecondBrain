@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.5
+
+- Fixed the Windows installer upload (setup and portable files no longer share a name)
+
 ## 0.3.4
 
 - Fixed releases: Windows and Mac installers are now attached to the same release as the app bundle, so every platform can update
