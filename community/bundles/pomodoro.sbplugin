@@ -1,0 +1,17 @@
+{
+  "format": "secondbrain-plugin@1",
+  "manifest": {
+    "id": "pomodoro",
+    "name": "Pomodoro Timer",
+    "version": "1.0.0",
+    "description": "Focus timer in the status bar. Commands: start 25 minutes, start 5 minute break, stop.",
+    "author": "SecondBrain examples",
+    "main": "main.js",
+    "tags": [
+      "productivity"
+    ]
+  },
+  "files": {
+    "main.js": "// Pomodoro Timer: a countdown in the status bar, controlled from the command palette (Ctrl+K).\nSecondBrain.definePlugin({\n  activate(api) {\n    let timer = 0, end = 0, label = \"\";\n    const draw = () => {\n      const left = Math.max(0, Math.round((end - Date.now()) / 1000));\n      if (left === 0) { stop(); api.ui.notice(label + \" finished\"); return; }\n      api.status.set(label + \" \" + String(Math.floor(left / 60)).padStart(2, \"0\") + \":\" + String(left % 60).padStart(2, \"0\"));\n    };\n    const start = (minutes, name) => { stop(); label = name; end = Date.now() + minutes * 60000; timer = setInterval(draw, 1000); draw(); api.ui.notice(name + \" started\"); };\n    const stop = () => { clearInterval(timer); timer = 0; api.status.set(\"\"); };\n    api.commands.register({ id: \"focus\", name: \"Pomodoro: start 25 minute focus\", run: () => start(25, \"Focus\") });\n    api.commands.register({ id: \"break\", name: \"Pomodoro: start 5 minute break\", run: () => start(5, \"Break\") });\n    api.commands.register({ id: \"stop\", name: \"Pomodoro: stop\", run: stop });\n    api.events.on(\"view\", () => {});\n    this.stop = stop;\n  },\n  deactivate() { if (this.stop) this.stop(); },\n});\n"
+  }
+}

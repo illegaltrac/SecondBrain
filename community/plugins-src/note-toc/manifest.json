@@ -1,0 +1,1 @@
+{ "id": "note-toc", "name": "Note Table of Contents", "version": "1.0.0", "description": "Adds a clickable table of contents to the top of long notes in reading view.", "author": "SecondBrain examples", "main": "main.js", "tags": ["reading"] }

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -40 592 592" width="592" height="592">
+<defs>
+  <radialGradient id="bg" cx="50%" cy="46%" r="75%"><stop offset="0" stop-color="#1a1713"/><stop offset=".55" stop-color="#0c0d10"/><stop offset="1" stop-color="#050506"/></radialGradient>
+  <radialGradient id="brainfill" cx="50%" cy="50%" r="62%"><stop offset="0" stop-color="#000"/><stop offset=".45" stop-color="#05030c"/><stop offset="1" stop-color="#14151a"/></radialGradient>
+  <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfeaff"/><stop offset=".55" stop-color="#e8f4ff"/><stop offset="1" stop-color="#ffcf8a"/></linearGradient>
+  <linearGradient id="disc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c2561c"/><stop offset=".3" stop-color="#ff9a3c"/><stop offset=".5" stop-color="#fff0b0"/><stop offset=".7" stop-color="#ff9a3c"/><stop offset="1" stop-color="#b8531a"/></linearGradient>
+  <radialGradient id="halo" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffb35a" stop-opacity=".55"/><stop offset=".45" stop-color="#c26a22" stop-opacity=".2"/><stop offset="1" stop-color="#c26a22" stop-opacity="0"/></radialGradient>
+  <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter>
+  <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
+  <clipPath id="front"><rect x="0" y="262" width="512" height="250"/></clipPath>
+  <clipPath id="back"><rect x="0" y="0" width="512" height="262"/></clipPath>
+  <clipPath id="round"><rect width="512" height="512" rx="112"/></clipPath>
+</defs>
+<g>
+  
+  
+  <circle cx="256" cy="256" r="236" fill="url(#halo)"/>
+  <!-- accretion disc, back half (behind the brain) -->
+  <g transform="rotate(-18 256 262)">
+    <ellipse cx="256" cy="262" rx="226" ry="58" fill="none" stroke="url(#disc)" stroke-width="26" filter="url(#glow)" opacity=".9" clip-path="url(#back)"/>
+    <ellipse cx="256" cy="262" rx="226" ry="58" fill="none" stroke="url(#disc)" stroke-width="9" clip-path="url(#back)"/>
+  </g>
+  <!-- brain: black fill, glowing rim -->
+  <path id="brain" d="M256 124 C204 92 132 112 120 170 C92 184 86 236 108 258 C92 290 118 340 160 344 C186 378 238 376 256 348 C274 376 326 378 352 344 C394 340 420 290 404 258 C426 236 420 184 392 170 C380 112 308 92 256 124 Z" fill="url(#brainfill)"/>
+  <use href="#brain" fill="none" stroke="url(#rim)" stroke-width="16" filter="url(#glow)" opacity=".85"/>
+  <use href="#brain" fill="none" stroke="url(#rim)" stroke-width="7" stroke-linejoin="round"/>
+  <!-- gyri folds spiralling into the singularity -->
+  <g fill="none" stroke="url(#rim)" stroke-width="5" stroke-linecap="round" opacity=".85">
+    <path d="M256 124 C250 160 262 190 256 214"/>
+    <path d="M168 178 C196 164 214 186 206 210 C198 232 170 226 160 246"/>
+    <path d="M344 178 C316 164 298 186 306 210 C314 232 342 226 352 246"/>
+    <path d="M132 232 C150 218 168 238 182 262 C196 286 172 300 156 296"/>
+    <path d="M380 232 C362 218 344 238 330 262 C316 286 340 300 356 296"/>
+    <path d="M190 322 C206 304 226 312 232 292"/>
+    <path d="M322 322 C306 304 286 312 280 292"/>
+    <path d="M214 346 C232 332 246 338 256 322 C266 338 280 332 298 346"/>
+  </g>
+  <!-- the hole -->
+  <circle cx="256" cy="250" r="52" fill="#000"/>
+  <circle cx="256" cy="250" r="54" fill="none" stroke="#ffd9a0" stroke-width="5" filter="url(#soft)" opacity=".95"/>
+  <circle cx="256" cy="250" r="54" fill="none" stroke="#fff3d0" stroke-width="2.5"/>
+  <!-- accretion disc, front half (in front of the brain) -->
+  <g transform="rotate(-18 256 262)">
+    <ellipse cx="256" cy="262" rx="226" ry="58" fill="none" stroke="url(#disc)" stroke-width="26" filter="url(#glow)" opacity=".95" clip-path="url(#front)"/>
+    <ellipse cx="256" cy="262" rx="226" ry="58" fill="none" stroke="url(#disc)" stroke-width="10" clip-path="url(#front)"/>
+    <ellipse cx="256" cy="262" rx="226" ry="58" fill="none" stroke="#fff6dc" stroke-width="2.5" opacity=".8" clip-path="url(#front)"/>
+  </g>
+</g>
+</svg>

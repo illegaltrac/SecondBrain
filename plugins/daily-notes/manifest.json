@@ -1,0 +1,1 @@
+{ "id": "daily-notes", "name": "Daily Notes", "version": "1.0.0", "description": "Command: open (or create) today's note in Daily/YYYY-MM-DD.md.", "author": "SecondBrain", "main": "main.js" }

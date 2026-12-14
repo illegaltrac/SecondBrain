@@ -1,0 +1,28 @@
+# Changelog
+
+## Unreleased
+
+- Ask AI now connects through MCP: copy-paste setup lines for Claude, Codex and others, live connection detection, and a two-way chat (`wait_for_user_message` + `say_in_app`).
+- CodeMirror editor with markdown highlighting and `[[wikilink]]` autocomplete, loaded only when you edit.
+- File tree context menus: new note/folder, rename (rewrites links), move to `.trash`, reveal, copy link. Remembers open folders.
+- Live file watching, cached index for instant startup, hidden-window test mode (`SB_TEST=1`).
+- Dashboard redesign: unified dark palette, smooth growth curve with hover tooltips, rounded heatmap, charts follow the accent colour.
+- New 3D forms: DNA helix and Globe (replace Clusters and Timeline).
+- Colour wheel in Settings > Appearance for any accent colour; smoother buttons, fluid text sizing.
+
+## 0.2.0
+
+First public version.
+
+- Vault app: lazy file tree, tabs, reading and edit views, wikilinks, backlinks, outline, quick switcher, command palette.
+- Opens huge vaults fast: one `readdir` per folder, note-free folders remembered and skipped, note text never held in memory.
+- **Token-saving agent access**: `map`, budgeted `context` passages, `outline`, section reads, per-session de-duplication,
+  measured savings shown in the app. MCP server, CLI and local HTTP API; an agent skill (`skills/secondbrain`).
+- See the AI work: reads pulse in the graph with the agent's name, a live activity feed, status bar item, follow mode.
+- Agents can write notes, open notes, switch views, run commands and speak in the app (token protected, per-permission
+  switches, folders hidden from agents).
+- 3D Brain graph (black hole, brain, galaxy, solar system, anatomy, clusters, timeline) and a dashboard.
+- AI chat with Codex CLI, Claude CLI, live agent sessions, or plugin providers (Ollama example).
+- Settings with General, Appearance, Editor, rebindable Hotkeys, Plugins, Community, Agent access, About.
+- Plugin system with a documented API, example plugins, an AI plugin builder, and a community registry with
+  checksum-verified installs and `.sbplugin` export.

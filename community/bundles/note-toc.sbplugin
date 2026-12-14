@@ -1,0 +1,17 @@
+{
+  "format": "secondbrain-plugin@1",
+  "manifest": {
+    "id": "note-toc",
+    "name": "Note Table of Contents",
+    "version": "1.0.0",
+    "description": "Adds a clickable table of contents to the top of long notes in reading view.",
+    "author": "SecondBrain examples",
+    "main": "main.js",
+    "tags": [
+      "reading"
+    ]
+  },
+  "files": {
+    "main.js": "// Note Table of Contents: a markdown post-processor that inserts a collapsible contents list for notes with 4+ headings.\nSecondBrain.definePlugin({\n  activate(api) {\n    api.markdown.addPostProcessor((el) => {\n      const heads = [...el.querySelectorAll(\"h1,h2,h3\")];\n      if (heads.length < 4) return;\n      const box = document.createElement(\"details\");\n      box.style.cssText = \"background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:0 0 18px;font-size:13px\";\n      const sum = document.createElement(\"summary\");\n      sum.textContent = \"Contents (\" + heads.length + \")\";\n      sum.style.cssText = \"cursor:pointer;color:var(--muted)\";\n      box.append(sum);\n      for (const h of heads) {\n        const a = document.createElement(\"div\");\n        a.textContent = h.textContent;\n        a.style.cssText = \"cursor:pointer;color:var(--text);padding:2px 0 2px \" + (Number(h.tagName[1]) - 1) * 14 + \"px\";\n        a.onclick = () => h.scrollIntoView({ block: \"start\", behavior: \"smooth\" });\n        box.append(a);\n      }\n      el.prepend(box);\n    });\n  },\n});\n"
+  }
+}

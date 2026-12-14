@@ -1,0 +1,33 @@
+{
+  "format": "secondbrain-registry@1",
+  "name": "Included examples",
+  "submitUrl": "",
+  "plugins": [
+    {
+      "id": "note-toc",
+      "name": "Note Table of Contents",
+      "version": "1.0.0",
+      "description": "Adds a clickable table of contents to the top of long notes in reading view.",
+      "author": "SecondBrain examples",
+      "bundle": "bundles/note-toc.sbplugin",
+      "sha256": "54cdc58c1190719120d266d8c76c36f2d2592bf5d17fde37b4e739c860aff109",
+      "homepage": "",
+      "tags": [
+        "reading"
+      ]
+    },
+    {
+      "id": "pomodoro",
+      "name": "Pomodoro Timer",
+      "version": "1.0.0",
+      "description": "Focus timer in the status bar. Commands: start 25 minutes, start 5 minute break, stop.",
+      "author": "SecondBrain examples",
+      "bundle": "bundles/pomodoro.sbplugin",
+      "sha256": "9b14f469969f3b2723b50fcbf2d1fdc1d095a4b85eec1d654210a92d923a5dd2",
+      "homepage": "",
+      "tags": [
+        "productivity"
+      ]
+    }
+  ]
+}

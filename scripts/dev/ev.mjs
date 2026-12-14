@@ -1,0 +1,3 @@
+const l=await (await fetch(`http://127.0.0.1:${process.env.CDP || 9333}/json`)).json();const p=l.find(t=>t.type==='page');const ws=new WebSocket(p.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);
+const ev=(e)=>new Promise(r=>{const id=Math.floor(Math.random()*1e9);const h=m=>{const d=JSON.parse(m.data);if(d.id===id){ws.removeEventListener('message',h);r(d.result?.result?.value??d.result)}};ws.addEventListener('message',h);ws.send(JSON.stringify({id,method:'Runtime.evaluate',params:{expression:process.argv[2],awaitPromise:true,returnByValue:true}}))});
+console.log(JSON.stringify(await ev(process.argv[2])));process.exit(0);

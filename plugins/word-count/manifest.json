@@ -1,0 +1,1 @@
+{ "id": "word-count", "name": "Word Count", "version": "1.0.0", "description": "Shows the open note's word count and reading time in the status bar, and adds a reading-time line to previews.", "author": "SecondBrain", "main": "main.js" }

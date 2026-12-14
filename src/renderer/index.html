@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SecondBrain</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data: blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self' file:; connect-src 'self' http://127.0.0.1:* http://localhost:* https:; media-src file:">
+<link rel="stylesheet" href="ui/brain.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" class="view-notes">
+  <nav id="rail">
+    <div id="logo" title="SecondBrain"><img src="../../build/logo.png" alt=""></div>
+    <button class="rb on" data-v="notes" title="Notes (Ctrl+1)"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7"/></svg><span>Notes</span></button>
+    <button class="rb" data-v="search" title="Search (Ctrl+Shift+F)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Search</span></button>
+    <button class="rb" data-v="dash" title="Dashboard (Ctrl+2)"><svg viewBox="0 0 24 24"><path d="M4 20V10 M10 20V4 M16 20v-7 M22 20H2"/></svg><span>Dashboard</span></button>
+    <button class="rb" data-v="brain" title="Brain (Ctrl+G)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><ellipse cx="12" cy="12" rx="9.5" ry="3.6" transform="rotate(-20 12 12)"/></svg><span>Brain</span></button>
+    <button class="rb" data-v="chat" title="Ask AI (Ctrl+J)"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z M8 9h8 M8 12h5"/></svg><span>Ask AI</span></button>
+    <div id="plugin-rail"></div>
+    <div class="sp"></div>
+    <button class="rb" data-v="settings" title="Settings and plugins (Ctrl+,)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3 M12 18v3 M3 12h3 M18 12h3 M5.6 5.6l2.1 2.1 M16.3 16.3l2.1 2.1 M18.4 5.6l-2.1 2.1 M7.7 16.3l-2.1 2.1"/></svg><span>Settings</span></button>
+    <div id="memmeter" title="Memory used by SecondBrain">-</div>
+  </nav>
+  <aside id="side">
+    <div id="vaultbar"><button id="vname" title="Open another vault (Ctrl+Shift+O)">no vault</button><button id="reindex">&#8635;</button><button id="side-max" class="ib" title="Make this panel fullscreen (double-click the divider to collapse)">&#10530;</button></div>
+    <div id="sidetabs"><button data-p="files" class="on">Files</button><button data-p="search">Search</button><button data-p="recent">Recent</button></div>
+    <div id="panel-files" class="panel on"><div id="tree"></div></div>
+    <div id="panel-search" class="panel"><input id="q" placeholder="Search every note..." spellcheck="false"><div id="results"></div></div>
+    <div id="panel-recent" class="panel"><div id="recent"></div></div>
+    <div id="side-foot"><button id="btn-new">+ New note</button></div>
+  </aside>
+  <main id="main">
+    <div id="progress"><i></i></div>
+    <div id="v-notes" class="view on">
+      <div id="tabs"></div>
+      <div id="toolbar"><span id="crumb"></span><span class="sp"></span><button id="btn-mode" title="Edit / Read (Ctrl+E)">Edit</button><button id="btn-reveal">Reveal</button><button id="btn-right" title="Links panel">Links</button></div>
+      <div id="stage"><div id="welcome"></div><div id="doc" hidden><div id="cm" hidden></div><div id="preview"></div></div></div>
+    </div>
+    <div id="v-dash" class="view"></div>
+    <div id="v-brain" class="view"></div>
+    <div id="v-chat" class="view">
+      <div id="chat">
+        <div id="chat-head"><div><h2>Ask your vault</h2><p>Answers come from your notes. Pick who answers.</p></div>
+          <div class="ctl"><select id="chat-target"></select>
+          <label class="chk"><input type="checkbox" id="chat-note" checked> include open note</label><label class="chk"><input type="checkbox" id="chat-edit"> allow edits (Codex)</label><button id="chat-conn">Connections</button><button id="chat-clear">Clear</button></div></div>
+        <div id="chat-connect" hidden></div>
+        <div id="chat-log"></div>
+        <div id="chat-box"><textarea id="chat-in" rows="2" placeholder="Ask anything about the vault...  (Enter to send, Shift+Enter for a new line)"></textarea><button id="chat-send">Send</button></div>
+      </div>
+    </div>
+    <div id="v-settings" class="view"><div id="settings-page"></div></div>
+    <div id="v-plugin-host" class="view"></div>
+    <div id="status"><span id="st-left">starting</span><span class="sp"></span><span id="st-right"></span><button id="btn-fs" class="ib" title="Fullscreen (F11)">&#10530; Fullscreen</button></div>
+  </main>
+  <aside id="right"><h4>Agent activity</h4><div id="act-saved" class="act-saved"></div><div id="activity"><div class="more">No AI has read the vault yet</div></div><div class="rh"><h4>Backlinks</h4><button id="right-max" class="ib" title="Make this panel fullscreen">&#10530;</button></div><div id="backs"></div><h4>Outline</h4><div id="outline"></div></aside>
+</div>
+<div id="switcher" hidden><div class="box"><input id="sw-in" placeholder="Jump to a note, or type > for commands" spellcheck="false"><div id="sw-list"></div></div></div>
+<div id="h-side" class="handle" title="Drag to resize. Double-click to collapse."></div>
+<div id="h-right" class="handle" title="Drag to resize. Double-click to collapse."></div>
+<button id="fs-exit" title="Exit fullscreen (Esc)">Exit fullscreen</button>
+<div id="dlg" hidden><div class="box"><h3 id="dlg-title"></h3><input id="dlg-in" spellcheck="false"><small id="dlg-help"></small><div class="dlg-row"><button id="dlg-cancel">Cancel</button><button id="dlg-ok" class="primary">OK</button></div></div></div>
+<div id="ctx" hidden></div>
+<div id="toasts"></div>
+<script type="module" src="dist/app.js"></script>
+</body>
+</html>

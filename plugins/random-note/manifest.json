@@ -1,0 +1,1 @@
+{ "id": "random-note", "name": "Random Note", "version": "1.0.0", "description": "Command: jump to a random note. Good for rediscovering old ideas.", "author": "SecondBrain", "main": "main.js" }

@@ -1,0 +1,1 @@
+{ "id": "top-hubs", "name": "Top Hubs", "version": "1.0.0", "description": "Adds a view listing your most-linked notes. A minimal example of a plugin view.", "author": "SecondBrain", "main": "main.js" }

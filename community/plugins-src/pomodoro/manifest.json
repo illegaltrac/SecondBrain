@@ -1,0 +1,1 @@
+{ "id": "pomodoro", "name": "Pomodoro Timer", "version": "1.0.0", "description": "Focus timer in the status bar. Commands: start 25 minutes, start 5 minute break, stop.", "author": "SecondBrain examples", "main": "main.js", "tags": ["productivity"] }

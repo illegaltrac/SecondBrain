@@ -1,0 +1,1 @@
+{ "id": "ollama-chat", "name": "Ollama Chat", "version": "1.0.0", "description": "Adds a local Ollama model as an AI chat provider (http://127.0.0.1:11434). Off by default.", "author": "SecondBrain", "main": "main.js", "defaultEnabled": false }

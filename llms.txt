@@ -1,0 +1,9 @@
+# SecondBrain
+
+> A fast markdown vault desktop app that makes AI use fewer tokens on your notes. 3D brain graph, dashboard, AI chat, plugins.
+
+- [README](README.md): what it is, install, features
+- [Agent skill](skills/secondbrain/SKILL.md): how an AI should read and write the vault cheaply
+- [Agent API, CLI, MCP](docs/AGENT-API.md): endpoints, tools, safety
+- [Plugins](docs/PLUGINS.md): write a plugin
+- [Community plugins](docs/COMMUNITY.md): share and install plugins
