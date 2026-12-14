@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2
+
+- The graph's View panel is gone: the View button now opens Customize, which has every setting the panel had (shape, colours, sliders and what to show)
+- Fixed the Spread slider in Customize not changing the graph
+
 ## 0.4.1
 
 - New sidebar on the left with the pages, your top folders with note counts, New note and Settings
