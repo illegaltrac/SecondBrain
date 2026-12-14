@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.8
+
+- Ask AI chat sessions: tabs at the top to run several chats, each answered by its own AI (pick Any connected AI or a specific one), rename with double-click, unread dot when another chat gets a reply
+
 ## 0.3.7
 
 - New tabs: a + button in the tab bar and Ctrl+T open a blank tab; opening a note fills it. Rebindable in Settings > Hotkeys

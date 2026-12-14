@@ -40,8 +40,9 @@
     <div id="v-brain" class="view"></div>
     <div id="v-chat" class="view">
       <div id="chat">
+        <div id="chat-sessions"></div>
         <div id="chat-head"><div><h2>Ask your vault</h2><p>Answers come from your notes. Pick who answers.</p></div>
-          <div class="ctl"><select id="chat-target"></select>
+          <div class="ctl"><label class="chk">AI <select id="chat-ai"></select></label><select id="chat-target" hidden></select>
           <label class="chk"><input type="checkbox" id="chat-note" checked> include open note</label><label class="chk"><input type="checkbox" id="chat-edit"> allow edits (Codex)</label><button id="chat-conn">Connections</button><button id="chat-clear">Clear</button></div></div>
         <div id="chat-connect" hidden></div>
         <div id="chat-log"></div>

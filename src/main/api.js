@@ -129,8 +129,9 @@ function startApi(getState, port = Number(process.env.SB_PORT) || DEFAULT_PORT) 
           case "/inbox": {   // long-poll: hand over the questions typed in the app chat
             const wait = Math.min(25, Math.max(0, Number(q.get("wait")) || 0)), end = Date.now() + wait * 1000;
             st.lastPoll = Date.now();
-            while (!st.inbox.length && Date.now() < end) { await new Promise((r) => setTimeout(r, 400)); st.lastPoll = Date.now(); }
-            const msgs = st.inbox.splice(0, st.inbox.length);
+            const mine = () => st.inbox.filter((x) => !x.to || x.to === who);
+            while (!mine().length && Date.now() < end) { await new Promise((r) => setTimeout(r, 400)); st.lastPoll = Date.now(); }
+            const msgs = mine(); st.inbox = st.inbox.filter((x) => !msgs.includes(x));
             return json({ messages: msgs.map((x) => ({ id: x.id, question: x.text, open_note: x.note })), hint: msgs.length ? "Answer each with say_in_app (pass reply_to = id), then call wait_for_user_message again." : "No question yet. Call wait_for_user_message again." });
           }
         }

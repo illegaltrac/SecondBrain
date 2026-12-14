@@ -187,6 +187,7 @@ async function autoAnswer(q) {
   await new Promise((r) => setTimeout(r, 1500));
   if (!state.askPending.has(q.id)) return;                       // already picked up
   if (Date.now() - state.lastPoll < 32000) return;               // a connected AI is listening and will take it
+  if (q.to && !/claude/i.test(q.to)) return;                      // addressed to another AI: only that AI answers
   if ((state.settings || {}).autoReply === false) return;
   const det = await detectCli("claude").catch(() => ({ installed: false }));
   if (!det.installed) return say("Nobody is listening yet. Tell your connected Claude: call wait_for_user_message in a loop. (Claude Code is not installed here, so SecondBrain cannot start it for you.)");
@@ -198,7 +199,7 @@ async function autoAnswer(q) {
   const r = await require("./chat").runCli("claude", ["-p", "--mcp-config", cfgFile, "--strict-mcp-config", "--allowedTools", tools, "--model", "sonnet"], prompt, state.vault, 240000);
   if (state.askPending.has(q.id)) say("Claude started but did not reply. " + String(r.err || r.out || "").trim().slice(-300));
 }
-ipcMain.handle("mcp:ask", (_e, q) => { const item = { id: String(q.id), text: String(q.text || ""), note: q.note || null, t: Date.now() }; state.inbox.push(item); state.askPending.add(item.id); autoAnswer(item).catch(() => {}); return true; });
+ipcMain.handle("mcp:ask", (_e, q) => { const item = { id: String(q.id), text: String(q.text || ""), note: q.note || null, to: q.to ? String(q.to) : null, t: Date.now() }; state.inbox.push(item); state.askPending.add(item.id); autoAnswer(item).catch(() => {}); return true; });
 ipcMain.handle("mcp:cancel", (_e, id) => { state.inbox = state.inbox.filter((x) => x.id !== String(id)); return true; });
 state.ops = {
   bridge,
