@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.6
+
+- Galaxy now looks like the Milky Way: a bright central bar, two major and two minor spiral arms, and no stray notes floating outside the disc
+
 ## 0.3.5
 
 - Fixed the Windows installer upload (setup and portable files no longer share a name)

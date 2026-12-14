@@ -876,23 +876,30 @@ export class BrainScene {
 
   private gaussFn(rnd: () => number) { return () => (rnd() + rnd() + rnd() + rnd() - 2) * 1.7; }
 
+  /** The Milky Way: a bright central bar and bulge, two major and two minor logarithmic spiral arms, a thin disc. Nothing floats outside it. */
   private fillGalaxy(t: Float32Array) {
     const { data } = this;
     const rnd = mulberry32(11), gauss = this.gaussFn(rnd);
-    const ARMS = 2, R = 360, HOLE = 34;
+    const R = 380, R0 = 34, K = 3.7, BAR = 0.5;
+    const ARM_W = [0.4, 0.1, 0.4, 0.1];
     data.nodes.forEach((nd, i) => {
       const hub = Math.min(1, Math.sqrt(nd.deg) / 14);
       let x: number, y: number, z: number;
       const k = rnd();
-      if (k < 0.1) {            // loose halo around the whole galaxy
-        const r = 60 + 330 * Math.cbrt(rnd()), th = rnd() * Math.PI * 2, u = rnd() * 2 - 1, sq = Math.sqrt(1 - u * u);
-        x = Math.cos(th) * sq * r; y = u * r * 0.3; z = Math.sin(th) * sq * r;
-      } else {                  // two sweeping arms around an empty centre
-        const r = HOLE + (R - HOLE) * Math.pow(rnd(), 0.72) * (1 - 0.35 * hub);
-        const arm = (nd.group + (rnd() < 0.06 ? 1 : 0)) % ARMS;
-        const spread = 0.34 * (1.2 - r / (R * 1.3));
-        const ang = (arm * Math.PI * 2) / ARMS + Math.log(r / HOLE + 1) * 2.7 + (r / R) * 2.4 + gauss() * spread;
-        x = Math.cos(ang) * r; z = Math.sin(ang) * r; y = gauss() * (4 + 9 * (1 - r / (R * 1.1)));
+      if (k < 0.14) {           // the bulge and bar: a dense elongated glow in the middle
+        const bx = gauss() * 62, bz = gauss() * 20;
+        x = bx * Math.cos(BAR) - bz * Math.sin(BAR); z = bx * Math.sin(BAR) + bz * Math.cos(BAR);
+        y = gauss() * 14 * (1 - Math.min(1, Math.hypot(x, z) / 140));
+      } else if (k < 0.95) {    // the arms
+        let u = rnd(), arm = 0;
+        for (let a = 0; a < 4; a++) { if (u < ARM_W[a]) { arm = a; break; } u -= ARM_W[a]; }
+        const r = Math.min(R, R0 + (R - R0) * Math.pow(rnd(), 0.9)) * (1 - 0.15 * hub);
+        const spread = 0.06 + 0.09 * (r / R);
+        const ang = (arm * Math.PI) / 2 + BAR + K * Math.log(r / R0 + 0.35) + gauss() * spread;
+        x = Math.cos(ang) * r; z = Math.sin(ang) * r; y = gauss() * (2 + 7 * Math.exp(-r / 150));
+      } else {                  // faint field stars between the arms, still inside the disc
+        const r = R * Math.sqrt(rnd()) * 0.92, th = rnd() * Math.PI * 2;
+        x = Math.cos(th) * r; z = Math.sin(th) * r; y = gauss() * (2 + 6 * Math.exp(-r / 150));
       }
       t[i * 3] = x; t[i * 3 + 1] = y; t[i * 3 + 2] = z;
     });
