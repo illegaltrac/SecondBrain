@@ -31,3 +31,14 @@ jobs:
           gh release edit "$GITHUB_REF_NAME" --notes-file notes.md --draft=false
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Attach the app bundle (what source-run copies download to update themselves)
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          mkdir -p bundle
+          cp -r src mcp cli skills community plugins docs package.json CHANGELOG.md README.md LICENSE llms.txt AGENTS.md sb.mjs bundle/ 2>/dev/null || true
+          mkdir -p bundle/build && cp build/icon.* build/logo.* bundle/build/ 2>/dev/null || true
+          (cd bundle && zip -qr ../secondbrain-app.zip .)
+          gh release upload "$GITHUB_REF_NAME" secondbrain-app.zip --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

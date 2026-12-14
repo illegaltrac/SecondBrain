@@ -610,15 +610,17 @@ function showUpdateLog(title, md, actions = []) {
 function updateChip(s) {
   UPD.s = s; const chip = $("#upd-chip"); if (!chip) return;
   if (s.status === "ready") { chip.hidden = false; chip.textContent = "Restart to update to " + s.latest; chip.className = "ib upd ready"; }
-  else if (s.status === "downloading") { chip.hidden = false; chip.textContent = "Downloading update " + s.progress + "%"; chip.className = "ib upd"; }
+  else if (s.status === "downloading") { chip.hidden = false; chip.textContent = "Updating " + s.progress + "%"; chip.className = "ib upd"; }
+  else if (s.status === "restarting") { chip.hidden = false; chip.textContent = "Restarting..."; chip.className = "ib upd ready"; }
   else if (s.available) { chip.hidden = false; chip.textContent = "Update " + s.latest + " available"; chip.className = "ib upd"; }
   else chip.hidden = true;
 }
 function openUpdate() {
   const s = UPD.s; if (!s) return;
+  if (s.status === "restarting") return;
   if (s.status === "ready") showUpdateLog("SecondBrain " + s.latest + " is ready", s.notes, [["Restart and update", () => sb.updates.install(), "primary"]]);
-  else if (s.available && s.packaged) showUpdateLog("SecondBrain " + s.latest + " is downloading", s.notes);
-  else if (s.available) showUpdateLog("SecondBrain " + s.latest + " is available", s.notes, [["Open the download page", () => sb.openExternal(s.url), "primary"]]);
+  else if (s.status === "downloading") showUpdateLog("Updating to " + s.latest + "... " + s.progress + "%", s.notes);
+  else if (s.available) showUpdateLog("SecondBrain " + s.latest + " is available", s.notes, [["Update now", () => { toast("Downloading the update... SecondBrain will restart by itself", 5000); sb.updates.install(); }, "primary"]]);
   else showUpdateLog("You are up to date", "SecondBrain " + s.current + " is the latest version.");
 }
 $("#upd-chip").onclick = openUpdate;

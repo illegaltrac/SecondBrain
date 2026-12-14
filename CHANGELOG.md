@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.3
+
+- Updating no longer needs a download: click Update now and SecondBrain downloads the new version, installs it and restarts itself
+- Releases now include a prebuilt app bundle so copies run from source can update the same way
+
 ## 0.3.2
 
 - Fixed the automated build: line endings are now consistent on every platform, so installers and updates build correctly
