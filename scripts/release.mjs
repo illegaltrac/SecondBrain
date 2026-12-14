@@ -21,7 +21,7 @@ const run = (cmd) => execSync(cmd, { stdio: "inherit", env: { ...process.env, GI
 run("npm test");
 run("npm run build");
 run("git add -A");
-run(`git commit -m "Release v${next}"`);
+run(`git commit -m "SecondBrain ${next}"`);
 run(`git tag v${next}`);
 run("git push origin main");
 run(`git push origin v${next}`);

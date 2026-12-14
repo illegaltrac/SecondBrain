@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2
+
+- Fixed the automated build: line endings are now consistent on every platform, so installers and updates build correctly
+
 ## 0.3.1
 
 - Chat: connect your AI from the Connections screen (Claude Code, Codex, Claude Desktop, Cursor), nicer message bubbles, smooth pulsing connection orb
