@@ -484,8 +484,14 @@ function renderConnect(box) {
     const cmd = (bin) => `${bin} mcp add secondbrain -- node ${q(info.mcp)}`;
     const json = JSON.stringify({ mcpServers: { secondbrain: { command: "node", args: [info.mcp] } } }, null, 2);
     const first = "Use the secondbrain MCP server. Start by calling wait_for_user_message in a loop. Answer each question with get_context (so you read only the passages you need) and reply with say_in_app, passing reply_to = the message id.";
-    guide.append(mk("h4", "", "1. Add SecondBrain to your AI"), copyBox("Claude Code (run in a terminal)", cmd("claude")), copyBox("Codex (run in a terminal)", cmd("codex")), copyBox("Claude Desktop, Cursor, or any other MCP app (paste into its MCP config)", json));
-    guide.append(mk("h4", "", "2. Tell your AI to listen"), copyBox("Paste this into your AI's chat", first));
+    const AIS = [["claude", "Claude Code", () => copyBox("Run this in a terminal", cmd("claude"))], ["codex", "Codex", () => copyBox("Run this in a terminal", cmd("codex"))],
+      ["desktop", "Claude Desktop", () => copyBox("Add to claude_desktop_config.json (Settings > Developer > Edit config), then restart it", json)], ["cursor", "Cursor", () => copyBox("Add to ~/.cursor/mcp.json (or Settings > MCP)", json)], ["other", "Another AI", () => copyBox("Paste into any MCP app's server config", json)]];
+    let pick = store("sb-ai", "claude");
+    const chips = mk("div", "ai-chips"), setup = mk("div", "ai-setup");
+    const drawSetup = () => { setup.innerHTML = ""; setup.append((AIS.find((x) => x[0] === pick) || AIS[0])[2]()); chips.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.id === pick)); };
+    for (const [id, label] of AIS) { const b = mk("button", "ai-chip", esc(label)); b.dataset.id = id; b.onclick = () => { pick = id; keep("sb-ai", id); drawSetup(); }; chips.append(b); }
+    guide.append(mk("h4", "", "1. Pick your AI"), chips, setup); drawSetup();
+    guide.append(mk("h4", "", "2. Tell your AI to listen"), copyBox("Paste this into your AI's chat (optional: SecondBrain starts Claude for you when you are signed in)", first));
     if (!info.enabled) {
       const warn = mk("div", "cn-warn", "Agent control is off, so your AI could not reply here. "); const t = mk("button", "primary", "Turn on agent control");
       t.onclick = async () => { await sb.agent.enable(true); warn.remove(); toast("Agent control on"); }; warn.append(t); guide.prepend(warn);
@@ -516,8 +522,7 @@ function renderConnect(box) {
 const SUGGEST = ["What did I write most recently?", "Summarize the main topics in this vault", "Which notes have no links yet?", "What are the open TODOs?"];
 function renderChat() {
   const log = $("#chat-log"), cbox = $("#chat-connect"), gate = !liveProviders().length || S.showConnect;
-  cbox.hidden = !gate; log.hidden = gate; $("#chat-box").hidden = gate; $("#chat-target").parentElement.hidden = false;
-  $("#chat-target").hidden = gate; $("#chat-note").parentElement.hidden = gate; $("#chat-edit").parentElement.hidden = gate; $("#chat-clear").hidden = gate;
+  cbox.hidden = !gate; log.hidden = gate; $("#chat-box").hidden = gate; $("#chat-target").hidden = true; $("#chat-note").parentElement.hidden = gate; $("#chat-edit").parentElement.hidden = true; $("#chat-clear").hidden = gate;
   if (gate) { renderConnect(cbox); return; }
   log.innerHTML = "";
   if (!S.chat.length) {
