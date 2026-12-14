@@ -61,8 +61,8 @@ function init({ app, ipcMain, send, root, getSettings }) {
   ipcMain.handle("update:changelog", () => { try { return fs.readFileSync(path.join(root, "CHANGELOG.md"), "utf8"); } catch { return ""; } });
 
   const enabled = () => (getSettings() || {}).autoUpdate !== false;
-  setTimeout(() => { if (enabled()) check(false); }, 6000);
-  setInterval(() => { if (enabled()) check(false); }, 6 * 3600 * 1000).unref();
+  setTimeout(() => { if (enabled()) check(false); }, 2500);
+  setInterval(() => { if (enabled()) check(false); }, 20 * 60 * 1000).unref();
   return { check, state };
 }
 

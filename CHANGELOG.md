@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1
+
+- Chat: connect your AI from the Connections screen (Claude Code, Codex, Claude Desktop, Cursor), nicer message bubbles, smooth pulsing connection orb
+- Typing in the app chat now answers automatically: SecondBrain starts Claude in the background when no AI is listening (needs claude auth login once)
+- Brain: camera can no longer sink into the black hole glow, render loop survives errors
+- Updates: checked every 20 minutes and when you return to the app; the update log pops up as soon as a new version is found and first thing after updating
+
 ## 0.3.0
 
 - Settings > Customize: theme presets, colour wheel for background/panels/text/borders, corner roundness, text size, hide rail items/panels/tabs, custom CSS editor (live), theme export/import.

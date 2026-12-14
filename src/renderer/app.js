@@ -622,7 +622,12 @@ function openUpdate() {
   else showUpdateLog("You are up to date", "SecondBrain " + s.current + " is the latest version.");
 }
 $("#upd-chip").onclick = openUpdate;
-sb.on("update:state", (s) => { const was = UPD.s && UPD.s.available; updateChip(s); if (s.available && !was && SET.toastAgent !== false) toast("SecondBrain " + s.latest + " is available", 5000); });
+sb.on("update:state", (s) => {
+  const was = UPD.s && UPD.s.available; updateChip(s);
+  if (s.available && !was && store("sb-popped", "") !== s.latest) { keep("sb-popped", s.latest); openUpdate(); }   // new version found: show what is new right away
+});
+let lastFocusCheck = 0;
+window.addEventListener("focus", async () => { if (Date.now() - lastFocusCheck < 5 * 60 * 1000) return; lastFocusCheck = Date.now(); if ((await sb.cfg.get()).autoUpdate !== false) sb.updates.check().catch(() => {}); });
 sb.updates.state().then(updateChip).catch(() => {});
 // after an update, show what changed once
 (async () => {
@@ -992,7 +997,7 @@ const SECTION_RENDER = {
     const upRow = mk("div", "ctl-row");
     upRow.append(btn("Check now", async () => { const s = await sb.updates.check(); updateChip(s); toast(s.error ? "Could not check: " + s.error : s.available ? "Version " + s.latest + " is available" : "You are up to date", 3500); renderSettings("about"); }), btn("Update log", async () => showUpdateLog("Update log", await sb.updates.changelog())));
     b.append(row("SecondBrain " + S.info.version, stateText, upRow));
-    b.append(row("Check automatically", "Looks for new versions on GitHub every few hours. Installed copies download updates in the background.", toggleCtl((await sb.cfg.get()).autoUpdate !== false, (v) => sb.cfg.set({ autoUpdate: v }))));
+    b.append(row("Check automatically", "Looks for new versions on GitHub every 20 minutes and whenever you come back to the app. Installed copies download updates in the background.", toggleCtl((await sb.cfg.get()).autoUpdate !== false, (v) => sb.cfg.set({ autoUpdate: v }))));
     b.append(group("Folders"));
     b.append(row("App data", p.data, btn("Open", () => sb.openPath("data"))));
     b.append(row("Vault", p.vault || "none", btn("Open", () => sb.openPath("vault"))));
