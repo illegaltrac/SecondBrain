@@ -343,3 +343,16 @@ h1,h2,h3{text-wrap:balance}p,li{text-wrap:pretty}
 .cn-warn{padding:10px 12px;border-radius:12px;border:1px solid rgba(var(--acc-rgb),.5);background:rgba(var(--acc-rgb),.08);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .cn-adv{margin-top:18px;color:var(--muted)}.cn-adv summary{cursor:pointer;padding:6px 0}.cn-adv .cn-grid{margin-top:10px}
 .cp-box pre{word-break:normal;overflow-wrap:anywhere}
+
+/* customization hooks */
+button,input,textarea,select{border-radius:var(--r,10px)}
+.cn-card,.pp-card,.cp-box,.toast,#dlg .box,#ctx,.mb-card,.mb-tile{border-radius:calc(var(--r,10px) + 4px)}
+body.no-rail-labels .rb span{display:none}body.no-rail-labels .rb{padding:11px 0}
+body.no-tabs #tabs{display:none}
+#app.force-noright{grid-template-columns:76px var(--side-w,286px) minmax(0,1fr)}#app.force-noright #right{display:none}
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:10px}
+.preset{display:flex;align-items:center;gap:4px;padding:10px;text-align:left}.preset i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(255,255,255,.2);flex:none}.preset span{margin-left:6px;font-size:12.5px}
+.swatch.big{width:34px;height:34px;border-radius:10px;border:1px solid var(--line2)}
+.ctl-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.css-wrap small{display:block;color:var(--faint);margin-bottom:8px}
+#rail{background:color-mix(in srgb,var(--bg) 82%,#000)}

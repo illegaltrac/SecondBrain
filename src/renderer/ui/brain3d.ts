@@ -698,7 +698,7 @@ export class BrainScene {
       const dx = this.pos[a * 3] - this.pos[b * 3], dy = this.pos[a * 3 + 1] - this.pos[b * 3 + 1], dz = this.pos[a * 3 + 2] - this.pos[b * 3 + 2];
       const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
       const lenF = Math.max(this.opt.layout === "blackhole" ? 0.012 : 0.16, 1 / (1 + (len / this.lenScale) * (len / this.lenScale)));
-      let k = (this.opt.layout === "blackhole" ? 0.02 : 0.12) * lenF * L;
+      let k = (this.opt.layout === "blackhole" ? 0.02 : this.opt.layout === "galaxy" ? 0.035 : this.opt.layout === "brain" ? 0.05 : 0.12) * lenF * L;
       if (this.groupFilter >= 0) k = data.nodes[a].group === this.groupFilter && data.nodes[b].group === this.groupFilter ? 0.18 * lenF * L : 0.012;
       if (inF) k = a === f || b === f ? 0.95 * Math.min(1.4, L) : inF[a] && inF[b] ? 0.24 * L : 0.008;
       for (let c = 0; c < 3; c++) {
@@ -714,7 +714,7 @@ export class BrainScene {
   private frameFor(kind: LayoutKind): Frame {
     switch (kind) {
       case "blackhole": return { target: new THREE.Vector3(0, 0, 0), dir: new THREE.Vector3(0.1, 0.3, 1), dist: 1150 };
-      case "galaxy": return { target: new THREE.Vector3(0, 0, 0), dir: new THREE.Vector3(0, 0.55, 1), dist: 780 };
+      case "galaxy": return { target: new THREE.Vector3(0, 0, 0), dir: new THREE.Vector3(0.05, 0.85, 1), dist: 820 };
       case "solar": return { target: new THREE.Vector3(0, 0, 0), dir: new THREE.Vector3(0, 0.62, 1), dist: 1000 };
       case "brain": return { target: new THREE.Vector3(0, 0, 0), dir: new THREE.Vector3(1, 0.28, 0.55), dist: 470 };
       case "human": return { target: new THREE.Vector3(0, 28, 0), dir: new THREE.Vector3(0.15, 0.08, 1), dist: 690 };
@@ -879,19 +879,20 @@ export class BrainScene {
   private fillGalaxy(t: Float32Array) {
     const { data } = this;
     const rnd = mulberry32(11), gauss = this.gaussFn(rnd);
-    const ARMS = 3, R = 340;
+    const ARMS = 2, R = 360, HOLE = 34;
     data.nodes.forEach((nd, i) => {
-      const hub = Math.min(1, Math.sqrt(nd.deg) / 12);
+      const hub = Math.min(1, Math.sqrt(nd.deg) / 14);
       let x: number, y: number, z: number;
-      if (rnd() < 0.2) {
-        const r = 44 * Math.cbrt(rnd()) * (1 - 0.4 * hub);
-        const th = rnd() * Math.PI * 2, u = rnd() * 2 - 1, s = Math.sqrt(1 - u * u);
-        x = Math.cos(th) * s * r; y = u * r * 0.6; z = Math.sin(th) * s * r;
-      } else {
-        const r = (28 + R * Math.sqrt(rnd())) * (1 - 0.5 * hub);
-        const arm = (nd.group + (rnd() < 0.12 ? 1 : 0)) % ARMS;
-        const ang = (arm * Math.PI * 2) / ARMS + (r / R) * 3.6 + gauss() * 0.26 * (1.15 - r / (R * 1.2));
-        x = Math.cos(ang) * r; z = Math.sin(ang) * r; y = gauss() * (8 + 14 * (1 - r / (R * 1.1)));
+      const k = rnd();
+      if (k < 0.1) {            // loose halo around the whole galaxy
+        const r = 60 + 330 * Math.cbrt(rnd()), th = rnd() * Math.PI * 2, u = rnd() * 2 - 1, sq = Math.sqrt(1 - u * u);
+        x = Math.cos(th) * sq * r; y = u * r * 0.3; z = Math.sin(th) * sq * r;
+      } else {                  // two sweeping arms around an empty centre
+        const r = HOLE + (R - HOLE) * Math.pow(rnd(), 0.72) * (1 - 0.35 * hub);
+        const arm = (nd.group + (rnd() < 0.06 ? 1 : 0)) % ARMS;
+        const spread = 0.34 * (1.2 - r / (R * 1.3));
+        const ang = (arm * Math.PI * 2) / ARMS + Math.log(r / HOLE + 1) * 2.7 + (r / R) * 2.4 + gauss() * spread;
+        x = Math.cos(ang) * r; z = Math.sin(ang) * r; y = gauss() * (4 + 9 * (1 - r / (R * 1.1)));
       }
       t[i * 3] = x; t[i * 3 + 1] = y; t[i * 3 + 2] = z;
     });
@@ -1204,6 +1205,7 @@ export class BrainScene {
   }
 
   private buildGalaxyRings() {
+    return; // rings removed: the arms carry the shape
     while (this.rings.children.length) {
       const c = this.rings.children[0] as THREE.LineLoop | THREE.Sprite;
       this.rings.remove(c);
@@ -1531,7 +1533,7 @@ export class BrainScene {
   }
 
   private updatePills() {
-    if (!this.opt.labels || this.opt.layout === "blackhole" || this.opt.layout === "human") { for (const p of this.pills) p.el.style.display = "none"; return; }
+    if (!this.opt.labels || this.opt.layout === "blackhole" || this.opt.layout === "human" || this.opt.layout === "galaxy") { for (const p of this.pills) p.el.style.display = "none"; return; }
     this.frameNo++;
     const G = this.data.groups.length;
     if (this.frameNo % 12 === 1) {

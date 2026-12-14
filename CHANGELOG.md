@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Settings > Customize: theme presets, colour wheel for background/panels/text/borders, corner roundness, text size, hide rail items/panels/tabs, custom CSS editor (live), theme export/import.
+- Galaxy form reworked into two spiral arms.
 - Ask AI now connects through MCP: copy-paste setup lines for Claude, Codex and others, live connection detection, and a two-way chat (`wait_for_user_message` + `say_in_app`).
 - CodeMirror editor with markdown highlighting and `[[wikilink]]` autocomplete, loaded only when you edit.
 - File tree context menus: new note/folder, rename (rewrites links), move to `.trash`, reveal, copy link. Remembers open folders.
