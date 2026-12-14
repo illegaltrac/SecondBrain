@@ -8,13 +8,15 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="app" class="view-notes">
+<div id="app" class="view-brain">
   <nav id="rail">
     <div id="logo" title="SecondBrain"><img src="../../build/logo.png" alt=""></div>
-    <button class="rb on" data-v="notes" title="Notes (Ctrl+1)"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7"/></svg><span>Notes</span></button>
+    <button class="rb" data-v="home" title="Home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7 M6 10v10h12V10 M10 20v-5h4v5"/></svg><span>Home</span></button>
+    <button class="rb" data-v="notes" title="Notes (Ctrl+1)"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7"/></svg><span>Notes</span></button>
     <button class="rb" data-v="search" title="Search (Ctrl+Shift+F)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Search</span></button>
     <button class="rb" data-v="dash" title="Dashboard (Ctrl+2)"><svg viewBox="0 0 24 24"><path d="M4 20V10 M10 20V4 M16 20v-7 M22 20H2"/></svg><span>Dashboard</span></button>
-    <button class="rb" data-v="brain" title="Brain (Ctrl+G)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><ellipse cx="12" cy="12" rx="9.5" ry="3.6" transform="rotate(-20 12 12)"/></svg><span>Brain</span></button>
+    <button class="rb" data-v="universe" title="Universe"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="1.3"/><circle cx="17" cy="5" r="1"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="15" r="1.4"/><circle cx="7" cy="18" r="1.1"/><circle cx="14" cy="19" r=".8"/></svg><span>Universe</span></button>
+    <button class="rb on" data-v="brain" title="Graph (Ctrl+G)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><ellipse cx="12" cy="12" rx="9.5" ry="3.6" transform="rotate(-20 12 12)"/></svg><span>Graph</span></button>
     <button class="rb" data-v="chat" title="Ask AI (Ctrl+J)"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z M8 9h8 M8 12h5"/></svg><span>Ask AI</span></button>
     <div id="plugin-rail"></div>
     <div class="sp"></div>
@@ -31,13 +33,17 @@
   </aside>
   <main id="main">
     <div id="progress"><i></i></div>
-    <div id="v-notes" class="view on">
+    <div id="hubbar" hidden></div>
+    <div id="v-notes" class="view">
       <div id="tabs"></div>
       <div id="toolbar"><span id="crumb"></span><span class="sp"></span><button id="btn-mode" title="Edit / Read (Ctrl+E)">Edit</button><button id="btn-reveal">Reveal</button><button id="btn-right" title="Links panel">Links</button></div>
       <div id="stage"><div id="welcome"></div><div id="doc" hidden><div id="cm" hidden></div><div id="preview"></div></div></div>
     </div>
+    <div id="v-home" class="view"></div>
+    <div id="v-hub" class="view"></div>
+    <div id="v-universe" class="view"></div>
     <div id="v-dash" class="view"></div>
-    <div id="v-brain" class="view"></div>
+    <div id="v-brain" class="view on"></div>
     <div id="v-chat" class="view">
       <div id="chat">
         <div id="chat-sessions"></div>

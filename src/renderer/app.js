@@ -1,6 +1,7 @@
 import { marked } from "marked";
 // The 3D view, dashboard and graph code are loaded on first use (keeps startup memory low).
-const lazy = { brain: null, dash: null, graph: null, editor: null };
+const lazy = { brain: null, dash: null, graph: null, editor: null, home: null };
+const loadHome = () => (lazy.home ||= import("./ui/home"));
 const loadEditor = () => (lazy.editor ||= import("./ui/editor"));
 const loadBrain = () => (lazy.brain ||= import("./ui/brainui"));
 const loadDash = () => (lazy.dash ||= import("./ui/dashboard"));
@@ -68,8 +69,8 @@ function onIndexDone(d) {
   const nl = Object.values(d.links).reduce((a, o) => a + Object.keys(o).length, 0);
   $("#st-left").textContent = d.cached ? `${d.recs.length.toLocaleString()} notes (from last time, refreshing...)` : `${d.recs.length.toLocaleString()} notes, ${nl.toLocaleString()} links, indexed in ${(d.ms / 1000).toFixed(1)}s`;
   drawStatusRight(); renderWelcome(); if (S.active >= 0) refreshRight();
-  if (!S.restored && SET.restoreTabs) { S.restored = true; const sv = store("sb-tabs", null); if (sv && S.vault && sv.vault === S.vault.dir && sv.paths) (async () => { for (const p of sv.paths) if (S.recs.some((r) => r.path === p)) await openPath(p); if (sv.active && S.tabs.some((t) => t.path === sv.active)) { S.active = S.tabs.findIndex((t) => t.path === sv.active); showDoc(); } if (SET.startView !== "notes") setView(SET.startView); })(); }
-  if (S.view === "dash") openDash(); else if (S.view === "brain") openBrain();
+  if (!S.restored && SET.restoreTabs) { S.restored = true; const sv = store("sb-tabs", null); if (sv && S.vault && sv.vault === S.vault.dir && sv.paths) (async () => { for (const p of sv.paths) if (S.recs.some((r) => r.path === p)) await openPath(p); if (sv.active && S.tabs.some((t) => t.path === sv.active)) { S.active = S.tabs.findIndex((t) => t.path === sv.active); showDoc(); } setView(SET.startView); })(); }
+  if (S.view === "dash") openDash(); else if (HUB_VIEWS.has(S.view) && S.view !== "dash") openBrain(); if (S.view === "home") openHome(); else if (S.view === "universe") openUniverse();
   events.emit("index", { notes: d.recs.length, links: nl });
 }
 sb.on("index:done", onIndexDone);
@@ -93,20 +94,27 @@ function leavePluginView() { if (pvDispose) { try { pvDispose(); } catch { /* ig
 function setView(v) {
   if (v === "search") { setView("notes"); showPanel("search"); return; }
   flush();
-  if (S.view === "brain" && v !== "brain") closeBrain();
+  if (HUB_VIEWS.has(S.view) && !HUB_VIEWS.has(v)) closeBrain();
   if (S.view === "dash" && v !== "dash") { $("#v-dash").innerHTML = ""; S.dash = null; }
+  if (S.view === "home" && v !== "home") closeHome();
+  if (HUB_PANES.has(S.view) && v !== S.view) closePane();
+  if (S.view === "universe" && v !== "universe") closeUniverse();
   if (S.view.startsWith("pv:") && v !== S.view) leavePluginView();
   S.view = v;
   if (v === "plugins") { setView("settings"); renderSettings("plugins"); return; }
-  const kind = v.startsWith("pv:") ? "plugin-host" : v;
+  const kind = v.startsWith("pv:") ? "plugin-host" : HUB_PANES.has(v) ? "hub" : v;
   $("#app").className = ($("#app").classList.contains("noright") ? "noright " : "") + "view-" + (kind === "plugin-host" ? "settings" : kind);
   document.querySelectorAll(".rb").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
   document.querySelectorAll(".view").forEach((x) => x.classList.toggle("on", x.id === "v-" + kind));
   if (v === "dash") openDash();
-  if (v === "brain") openBrain();
+  if (v === "home") openHome();
+  if (HUB_PANES.has(v)) openPane(v);
+  if (v === "universe") openUniverse();
+  if (HUB_VIEWS.has(v)) { $("#v-brain").classList.add("on"); if (!S.brain) openBrain(); }
   if (v === "chat") { renderChat(); setTimeout(() => $("#chat-in").focus(), 50); }
   if (v === "settings") renderSettings();
   if (v.startsWith("pv:")) { const pv = views.get(v.slice(3)); const el = $("#v-plugin-host"); el.innerHTML = ""; try { pvDispose = pv.mount(el) || null; } catch (e) { el.textContent = "Plugin view failed: " + e; } }
+  drawHubBar(v);
   events.emit("view", { view: v });
 }
 
@@ -121,6 +129,7 @@ async function loadDir(rel, hostEl) {
     const dpath = (rel ? rel + "/" : "") + d;
     const wrap = document.createElement("div"), n = document.createElement("div");
     n.className = "node dir"; n.innerHTML = `<span class="ic">&#9656;</span><span>${esc(d)}</span>`;
+    if (!rel) { let h = 7; for (let i = 0; i < d.length; i++) h = (h * 31 + d.charCodeAt(i)) >>> 0; const cnt = S.recs.reduce((a, r) => a + (r.path.startsWith(d + "/") ? 1 : 0), 0); n.insertAdjacentHTML("afterbegin", `<i class="cdot" style="--c:hsl(${(h * 47) % 360} 78% 62%)"></i>`); if (cnt) n.insertAdjacentHTML("beforeend", `<em class="ccount">${cnt.toLocaleString()}</em>`); }
     const kids = document.createElement("div"); kids.className = "kids"; kids.hidden = true;
     let loaded = false;
     const open = async (on) => { kids.hidden = !on; n.querySelector(".ic").innerHTML = on ? "&#9662;" : "&#9656;"; if (on) S.expanded.add(dpath); else S.expanded.delete(dpath); keep("sb-expanded", [...S.expanded].slice(-400)); if (on && !loaded) { loaded = true; await loadDir(dpath, kids); } };
@@ -363,7 +372,7 @@ function renderRecent() {
 renderRecent();
 
 const coreCommands = [
-  ["go-notes", "Go to Notes", () => setView("notes")], ["go-dash", "Go to Dashboard", () => setView("dash")], ["go-brain", "Go to Brain (3D)", () => setView("brain")],
+  ["go-notes", "Go to Notes", () => setView("notes")], ["go-dash", "Go to Dashboard", () => setView("dash")], ["go-brain", "Go to Graph (3D)", () => setView("brain")],
   ["go-chat", "Ask AI", () => setView("chat")], ["go-settings", "Settings", () => setView("settings")], ["go-plugins", "Plugins", () => setView("plugins")], ["new-note", "New note", () => $("#btn-new").click()],
   ["reindex", "Re-scan vault", () => sb.indexStart(false)], ["reindex-full", "Full re-scan vault", () => sb.indexStart(true)], ["open-vault", "Open another vault", () => sb.vaultPick()],
   ["toggle-links", "Toggle links panel", () => $("#btn-right").click()], ["search", "Search all notes", () => showPanel("search")],
@@ -408,7 +417,7 @@ async function openBrain() {
   if (!S.recs.length) { hostEl.innerHTML = '<div class="more" style="padding:30px">Index is still building...</div>'; return; }
   const token = ++brainToken;
   const [mod, g] = await Promise.all([loadBrain(), graph()]);
-  if (token !== brainToken || S.view !== "brain") return;   // the user already left
+  if (token !== brainToken || !HUB_VIEWS.has(S.view)) return;   // the user already left
   const root = document.createElement("div"); root.style.cssText = "position:absolute;inset:0"; hostEl.append(root);
   S.brain = mod.renderBrain(root, g, { open: (p) => openPath(p), activePath: () => core.activePath() });
 }
@@ -419,8 +428,8 @@ let suspendT = 0, suspended = false;
 document.addEventListener("visibilitychange", () => {
   clearTimeout(suspendT);
   if (document.hidden) {
-    suspendT = setTimeout(() => { if (S.view === "brain" && S.brain) { closeBrain(); suspended = true; } }, 45000);
-  } else if (suspended) { suspended = false; if (S.view === "brain") openBrain(); }
+    suspendT = setTimeout(() => { if (HUB_VIEWS.has(S.view) && S.brain) { closeBrain(); suspended = true; } }, 45000);
+  } else if (suspended) { suspended = false; if (HUB_VIEWS.has(S.view)) openBrain(); }
 });
 
 // ---------- Dashboard ----------
@@ -443,6 +452,71 @@ async function openDash() {
     actions: { ask: () => setView("chat"), brain: () => setView("brain"), refresh: () => sb.indexStart() },
   });
 }
+
+// ---------- Home (widgets) + Universe (particle galaxy) + quick capture ----------
+const dailyFolder = () => (S.recs.some((r) => r.path.startsWith("Journal/")) ? "Journal" : S.recs.some((r) => r.path.startsWith("Daily/")) ? "Daily" : "Journal");
+const dailyPath = (d) => `${dailyFolder()}/${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.md`;
+async function openDaily(d) {
+  const p = dailyPath(d);
+  if (!S.recs.some((r) => r.path === p) && !(await sb.exists(p))) { await sb.write(p, `# ${p.split("/").pop().replace(".md", "")}\n\n`); sb.indexStart(); }
+  openPath(p, "edit");
+}
+async function captureText(text) {
+  const d = new Date(), p = dailyPath(d), hm = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  let cur = ""; try { cur = await sb.read(p); } catch { cur = `# ${p.split("/").pop().replace(".md", "")}\n`; }
+  const t = S.tabs.find((x) => x.path === p); if (t && t.dirty) { cur = t.text; t.dirty = false; }
+  const out = cur.replace(/\s*$/, "") + `\n\n- ${hm} ${text.replace(/\n+/g, "\n  ")}\n`;
+  await sb.write(p, out); if (t) t.text = out; sb.indexStart(); toast("Saved to " + p.split("/").pop());
+}
+async function openRecord() { const m = await loadHome(); m.openRecord({ dailyPath, capture: captureText, toast }); }
+let homeH = null, uniH = null, homeTok = 0, uniTok = 0;
+const homeCtx = () => ({
+  vaultName: S.vault ? S.vault.name : "", recs: S.recs, exists: (p) => S.recs.some((r) => r.path === p), dailyPath, openDaily,
+  open: (p) => openPath(p), go: (v) => setView(v), record: openRecord,
+  openFolder: (name) => { setView("notes"); if (name !== "(root)") { S.expanded.add(name); keep("sb-expanded", [...S.expanded]); refreshTree(); } },
+  getCity: () => store("sb-city", ""), setCity: (c) => keep("sb-city", c),
+  activity: () => S.activity,
+  onActivity: (fn) => { const f = () => fn(); const off = events.on("agent-activity", f); return typeof off === "function" ? off : () => {}; },
+});
+async function openHome() {
+  const hostEl = $("#v-home"); hostEl.innerHTML = ""; const tok = ++homeTok;
+  if (!S.recs.length) { hostEl.innerHTML = '<div class="more" style="padding:30px">Index is still building...</div>'; return; }
+  const m = await loadHome(); if (tok !== homeTok || S.view !== "home") return;
+  const root = document.createElement("div"); hostEl.append(root); homeH = m.renderHome(root, homeCtx());
+}
+function closeHome() { homeTok++; if (homeH) { try { homeH.dispose(); } catch { /* ignore */ } homeH = null; } $("#v-home").innerHTML = ""; }
+async function openUniverse() {
+  const hostEl = $("#v-universe"); hostEl.innerHTML = ""; const tok = ++uniTok;
+  if (!S.recs.length) { hostEl.innerHTML = '<div class="more" style="padding:30px">Index is still building...</div>'; return; }
+  const m = await loadHome(); if (tok !== uniTok || S.view !== "universe") return;
+  const root = document.createElement("div"); root.style.cssText = "position:absolute;inset:0"; hostEl.append(root);
+  uniH = m.renderUniverse(root, { recs: S.recs, open: (p) => openPath(p), links: (p) => Object.keys(S.links[p] || {}) });
+}
+function closeUniverse() { uniTok++; if (uniH) { try { uniH.dispose(); } catch { /* ignore */ } uniH = null; } $("#v-universe").innerHTML = ""; }
+window.addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.body.classList.contains("fs") && S.view !== "brain" && HUB_VIEWS.has(S.view) && !document.querySelector(".rc-ov") && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) setView("brain"); });
+window.addEventListener("keydown", (e) => { if (e.ctrlKey && e.altKey && e.key.toLowerCase() === "r") { e.preventDefault(); openRecord(); } });
+
+// ---------- hub tab strip (Home / Universe / Brain / Calendar / Today / Search / AI / Ask / Stats / Custom) ----------
+const HUB_PANES = new Set(["calendar", "today", "find", "ai", "custom"]);
+const HUB_VIEWS = new Set(["home", "universe", "brain", "dash", "chat", ...HUB_PANES]);
+let paneH = null, paneTok = 0;
+async function drawHubBar(v) {
+  const bar = $("#hubbar"); if (!bar) return;
+  const on = HUB_VIEWS.has(v); bar.hidden = !on; $("#app").classList.toggle("hubbed", on); $("#app").classList.toggle("hub-over", on && v !== "brain");
+  if (!on) return;
+  const m = await loadHome(); if (S.view !== v) return;
+  m.renderHubBar(bar, v, (id) => setView(id));
+}
+async function openPane(name) {
+  const hostEl = $("#v-hub"); hostEl.innerHTML = ""; const tok = ++paneTok;
+  const m = await loadHome(); if (tok !== paneTok || S.view !== name) return;
+  const root = document.createElement("div"); hostEl.append(root);
+  paneH = m.renderPane(name, root, Object.assign(homeCtx(), {
+    readDaily: async () => { try { return await sb.read(dailyPath(new Date())); } catch { return ""; } },
+    search: (q) => sb.search(q), toast, tokenLine: () => "",
+  }));
+}
+function closePane() { paneTok++; if (paneH) { try { paneH.dispose(); } catch { /* ignore */ } paneH = null; } $("#v-hub").innerHTML = ""; }
 
 // ---------- AI chat ----------
 const BUILTIN_PROVIDERS = [
@@ -711,13 +785,14 @@ function openWheel(anchor, startHex, onPick) {
 // ---------- settings (Obsidian-style: sections on the left, panel on the right) ----------
 const SET_DEFAULTS = {
   accent: "amber", anim: "full", scale: 100, readWidth: 840, uiFont: "system", density: "comfortable", showMem: true, showStatus: true, stars: true, brainPR: "auto",
-  editorFont: 14, editorFamily: "mono", lineHeight: 1.65, spellcheck: false, tabSize: 2, autosave: 700, startView: "notes", startMode: "read",
+  editorFont: 14, editorFamily: "mono", lineHeight: 1.65, spellcheck: false, tabSize: 2, autosave: 700, startView: "brain", startMode: "read",
   theme: {}, radius: 10, fontSize: 14, railLabels: true, hiddenRail: [], showRight: true, showTabs: true, customCss: "", restoreTabs: true, newNoteFolder: "", template: "# {{title}}\n\n", toastAgent: true, safeMode: false, askInstall: true,
 };
 const ACCENTS = { amber: ["#e9a04b", "233,160,75"], ice: ["#6fb8ff", "111,184,255"], mint: ["#3dd9a0", "61,217,160"], rose: ["#ef6b7e", "239,107,126"], slate: ["#aab4c8", "170,180,200"], sand: ["#d8c49a", "216,196,154"] };
 const UI_FONTS = { system: '"Segoe UI Variable","Segoe UI",system-ui,sans-serif', serif: 'Georgia,"Times New Roman",serif', mono: "ui-monospace,Consolas,monospace", rounded: '"Trebuchet MS","Segoe UI",system-ui,sans-serif' };
 const ED_FONTS = { mono: "ui-monospace,Consolas,monospace", sans: '"Segoe UI Variable","Segoe UI",system-ui,sans-serif', serif: 'Georgia,"Times New Roman",serif' };
 const SET = Object.assign({}, SET_DEFAULTS, store("sb-settings", {}));
+if (!store("sb-hub-v1", false)) { SET.startView = "brain"; keep("sb-hub-v1", true); keep("sb-settings", SET); }   // Graph is the main page now (one-time)
 const THEME_KEYS = [["bg", "Background", "#08090b"], ["panel", "Panels and cards", "#0e1013"], ["text", "Text", "#e6e8ee"], ["muted", "Secondary text", "#9097a5"], ["line", "Borders", "#1d2128"], ["green", "Success colour", "#3dff9a"]];
 const PRESETS = {
   Default: {},
@@ -829,7 +904,7 @@ const SECTION_RENDER = {
     b.append(row("Current vault", S.vault ? S.vault.dir : "No vault open", btn("Open another vault", () => sb.vaultPick())));
     b.append(row("Open the last vault on start", "Turn off to always start on the welcome screen.", toggleCtl(cfg.autoOpen !== false, (v) => setCfg({ autoOpen: v }))));
     b.append(row("Restore open tabs", "Reopen the notes that were open when you closed the app.", toggleCtl(SET.restoreTabs, (v) => { SET.restoreTabs = v; saveSet(); })));
-    b.append(row("Start on", "The view SecondBrain opens to.", selectCtl(SET.startView, [["notes", "Notes"], ["dash", "Dashboard"], ["brain", "Brain"], ["chat", "Ask AI"]], (v) => { SET.startView = v; saveSet(); })));
+    b.append(row("Start on", "The view SecondBrain opens to.", selectCtl(SET.startView, [["home", "Home"], ["notes", "Notes"], ["dash", "Dashboard"], ["universe", "Universe"], ["brain", "Graph"], ["chat", "Ask AI"]], (v) => { SET.startView = v; saveSet(); })));
     b.append(group("Indexing"));
     b.append(row("Skip folders that hold no notes", "Folders of images, models or exports are remembered and skipped, so big vaults open in seconds. Turn off to scan everything every time.", toggleCtl(cfg.skipEmpty !== false, (v) => { setCfg({ skipEmpty: v }); toast("Applies on the next re-scan"); })));
     b.append(row("Never index these folders", "One folder per line or comma separated (e.g. Archive, Templates/private). Notes inside are not searchable, not in the graph, and invisible to agents.", areaCtl((cfg.excludeDirs || []).join("\n"), "Archive\nprivate", 3, (v) => { setCfg({ excludeDirs: listOf(v) }); toast("Re-scan to apply"); })));
@@ -884,7 +959,7 @@ const SECTION_RENDER = {
     b.append(row("Rail labels", "The names under the left icons.", toggleCtl(SET.railLabels !== false, (v) => { SET.railLabels = v; saveSet(); })));
     b.append(row("Backlinks panel", "The right panel in Notes.", toggleCtl(SET.showRight !== false, (v) => { SET.showRight = v; saveSet(); })));
     b.append(row("Tab bar", "The note tabs above the editor.", toggleCtl(SET.showTabs !== false, (v) => { SET.showTabs = v; saveSet(); })));
-    const rails = [["notes", "Notes"], ["search", "Search"], ["dash", "Dashboard"], ["brain", "Brain"], ["chat", "Ask AI"]];
+    const rails = [["home", "Home"], ["notes", "Notes"], ["search", "Search"], ["dash", "Dashboard"], ["universe", "Universe"], ["brain", "Graph"], ["chat", "Ask AI"]];
     for (const [id, label] of rails) b.append(row("Show " + label + " in the rail", "", toggleCtl(!(SET.hiddenRail || []).includes(id), (v) => { const h = new Set(SET.hiddenRail || []); if (v) h.delete(id); else h.add(id); SET.hiddenRail = [...h]; saveSet(); })));
     b.append(group("Custom CSS"));
     const ta = mk("textarea"); ta.rows = 9; ta.spellcheck = false; ta.value = SET.customCss || ""; ta.placeholder = "/* Change anything. Example:\n#rail { width: 64px; }\n.node { font-size: 13px; }\nbutton { text-transform: uppercase; } */";
@@ -1144,7 +1219,8 @@ function brainFeed(ev) {
 sb.on("agent:activity", (ev) => {
   S.activity.unshift(ev); S.activity.length = Math.min(S.activity.length, 40);
   drawActivity();
-  if (S.view === "brain" && S.brain && S.brain.scene && ev.paths.length) {
+  if (S.view === "universe" && uniH && ev.paths.length) uniH.markAgent(ev.paths);
+  if (HUB_VIEWS.has(S.view) && S.brain && S.brain.scene && ev.paths.length) {
     S.brain.scene.markAgent(ev.paths, ev.who, ev.kind);
     if (S.follow && ev.kind !== "search") S.brain.scene.flyToPath(ev.paths[0]);
     brainFeed(ev);
@@ -1194,7 +1270,7 @@ document.addEventListener("fullscreenchange", () => { if (!document.fullscreenEl
 window.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("fs")) setFullscreen(false); });
 
 // ---------- agent bridge: lets an AI (via the local API / MCP server) see and drive the app ----------
-const AGENT_VIEWS = new Set(["notes", "dash", "brain", "chat", "settings", "plugins"]);
+const AGENT_VIEWS = new Set(["calendar", "today", "find", "ai", "custom", "home", "universe", "notes", "dash", "brain", "chat", "settings", "plugins"]);
 sb.on("agent:cmd", async ({ id, type, args }) => {
   let res;
   try { res = await handleAgent(type, args || {}); } catch (e) { res = { error: String(e && e.message ? e.message : e) }; }
@@ -1244,5 +1320,5 @@ document.querySelector('.rb[data-v="chat"]').addEventListener("click", (e) => e.
   if (v) { S.vault = v; $("#vname").textContent = v.name; loadDir("", $("#tree")); const d = await sb.indexGet(); if (d) onIndexDone(d); }
   renderWelcome();
   await loadEnabledPlugins();
-  if (SET.startView !== "notes") setView(SET.startView);
+  setView(SET.startView);
 })();

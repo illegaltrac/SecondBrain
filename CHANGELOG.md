@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+
+- Graph is now the main page: a tab strip over it opens Home, Universe, Calendar, Today, Search, AI, Ask, Stats and Custom as glass panels on top of the graph (Esc or the Graph tab brings the graph back)
+- New Home: greeting and clock, today's note, weather (Open-Meteo, only the city name is sent), month calendar with edit dots, colour-coded categories with counts, live AI activity feed, recent notes
+- New Universe: a glowing particle galaxy where every note is a star, clustered by folder, with pan, zoom, hover links, and stars that pulse when your AI reads them
+- New Quick capture (Record button or Ctrl+Alt+R) with optional dictation: saves a timestamped line to today's note
+- Colour dots and note counts on the top-level folders in the file tree
+- Customize Home: choose which widgets show, set the weather city; new panel animations and effects
+- The Brain is now called Graph; start page defaults to Graph
+
 ## 0.3.8
 
 - Ask AI chat sessions: tabs at the top to run several chats, each answered by its own AI (pick Any connected AI or a specific one), rename with double-click, unread dot when another chat gets a reply
