@@ -6,6 +6,8 @@ import { GraphData } from "./graphdata";
 export interface BrainUiCtx {
   open(path: string, newTab: boolean): void;
   activePath(): string | null;
+  /** when set, the View button opens this instead of the side panel (the settings live on the Customize page) */
+  openView?(): void;
 }
 
 export interface BrainApi {
@@ -17,6 +19,7 @@ export interface BrainApi {
   setTheme(id: string): void;
   setGrid(g: GridKind): void;
   colorBy(c: ColorBy): void;
+  setAmount(a: number): void;
   apply(): void;
 }
 
@@ -272,13 +275,13 @@ export function renderBrain(root: HTMLElement, data: GraphData, ctx: BrainUiCtx)
   colorSel.addEventListener("change", () => { opts.colorBy = colorSel.value as ColorBy; scene?.setColorBy(opts.colorBy); saveOptions(opts); });
 
   h("div", "mb-glass-title", "Show", right);
-  const apply = () => { if (scene) { Object.assign(scene.opt, { notes: opts.notes, body: opts.body, labels: opts.labels, links: opts.links, pulses: opts.pulses, rotate: opts.rotate, speed: opts.speed, size: opts.size, glow: opts.glow }); scene.applyOptions(); } saveOptions(opts); };
+  const apply = () => { if (scene) { Object.assign(scene.opt, { notes: opts.notes, body: opts.body, labels: opts.labels, links: opts.links, pulses: opts.pulses, rotate: opts.rotate, speed: opts.speed, size: opts.size, glow: opts.glow, spread: opts.spread }); scene.applyOptions(); } saveOptions(opts); };
   sw(right, "Body", opts.body, (v) => { opts.body = v; apply(); });
   sw(right, "Notes", opts.notes, (v) => { opts.notes = v; apply(); });
   sw(right, "Labels", opts.labels, (v) => { opts.labels = v; apply(); });
   sw(right, "All links", opts.links > 0.7, (v) => { opts.links = v ? 1 : 0.35; apply(); });
   sw(right, "Pulses", opts.pulses, (v) => { opts.pulses = v; apply(); });
-  ui.api = { opts, layouts: LAYOUTS, palettes: PALETTES, order: PALETTE_ORDER, setForm, setTheme: (id) => themeBtns[id]?.click(), setGrid: (g) => { opts.grid = g; scene?.setGrid(g); saveOptions(opts); }, colorBy: (c) => { opts.colorBy = c; scene?.setColorBy(c); colorSel.value = c; saveOptions(opts); }, apply };
+  ui.api = { opts, layouts: LAYOUTS, palettes: PALETTES, order: PALETTE_ORDER, setForm, setTheme: (id) => themeBtns[id]?.click(), setGrid: (g) => { opts.grid = g; scene?.setGrid(g); saveOptions(opts); }, colorBy: (c) => { opts.colorBy = c; scene?.setColorBy(c); colorSel.value = c; saveOptions(opts); }, setAmount: (a) => { opts.amount = a; scene?.setAmount(a); saveOptions(opts); }, apply };
 
   h("div", "mb-glass-title", "Motion", right);
   sw(right, "Turning", opts.rotate, (v) => { opts.rotate = v; apply(); });
@@ -327,19 +330,19 @@ export function renderBrain(root: HTMLElement, data: GraphData, ctx: BrainUiCtx)
   cleanups.push(() => cancelAnimationFrame(raf));
 
   // ---------------------------------------------------------------- panel visibility
-  let viewOpen = root.clientWidth === 0 || root.clientWidth >= 980;
+  let viewOpen = !ctx.openView && (root.clientWidth === 0 || root.clientWidth >= 980);
   let leftOpen = root.clientWidth === 0 || root.clientWidth >= 760;
   let eyeHidden = false;
   const showPanels = () => {
     left.style.display = leftOpen && !eyeHidden ? "block" : "none";
     right.style.display = viewOpen && !eyeHidden ? "block" : "none";
-    bView.classList.toggle("is-on", viewOpen);
+    bView.classList.toggle("is-on", viewOpen && !ctx.openView);
     top.style.display = eyeHidden ? "none" : "flex";
     eyeBtnShow.style.display = eyeHidden ? "flex" : "none";
   };
   const eyeBtnShow = h("button", "mb-topbtn mb-iconbtn mb-eye-show", "◉", stage);
   eyeBtnShow.addEventListener("click", () => { eyeHidden = false; showPanels(); });
-  bView.addEventListener("click", () => { viewOpen = !viewOpen; showPanels(); });
+  bView.addEventListener("click", () => { if (ctx.openView) { ctx.openView(); return; } viewOpen = !viewOpen; showPanels(); });
   rclose.addEventListener("click", () => { viewOpen = false; showPanels(); });
   brand.addEventListener("click", () => { leftOpen = !leftOpen; showPanels(); });
   bEye.addEventListener("click", () => { eyeHidden = true; showPanels(); });

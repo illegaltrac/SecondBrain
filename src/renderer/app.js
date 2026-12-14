@@ -419,7 +419,7 @@ async function openBrain() {
   const [mod, g] = await Promise.all([loadBrain(), graph()]);
   if (token !== brainToken || !HUB_VIEWS.has(S.view)) return;   // the user already left
   const root = document.createElement("div"); root.style.cssText = "position:absolute;inset:0"; hostEl.append(root);
-  S.brain = mod.renderBrain(root, g, { open: (p) => openPath(p), activePath: () => core.activePath() });
+  S.brain = mod.renderBrain(root, g, { open: (p) => openPath(p), activePath: () => core.activePath(), openView: () => setView("custom") });
 }
 function closeBrain() { brainToken++; if (S.brain) { try { S.brain.dispose(); } catch { /* ignore */ } S.brain = null; } $("#v-brain").innerHTML = ""; }
 

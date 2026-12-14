@@ -379,12 +379,16 @@ export function renderPane(name, root, ctx) {
 
       sectionTitle("Motion and size");
       const row = (label, min, max, val, on) => { const r = el("label", "cz-slider", null, body); el("span", null, label, r); const i = el("input", null, null, r); i.type = "range"; i.min = min; i.max = max; i.value = val; const v = el("em", null, `${val}%`, r); i.oninput = () => { v.textContent = i.value + "%"; on(+i.value / 100); }; };
-      row("Spread", 100, 190, Math.round(api.opts.spread * 100), (v) => { api.opts.spread = v; api.apply(); });
+      row("Shape", 0, 100, Math.round(api.opts.amount * 100), (v) => api.setAmount(v));
+      row("Spread", 0, 100, Math.round(((api.opts.spread - 1) / 0.9) * 100), (v) => { api.opts.spread = 1 + v * 0.9; api.apply(); });
       row("Point size", 40, 220, Math.round(api.opts.size * 100), (v) => { api.opts.size = v; api.apply(); });
       row("Glow", 0, 200, Math.round(api.opts.glow * 100), (v) => { api.opts.glow = v; api.apply(); });
       row("Speed", 10, 300, Math.round(api.opts.speed * 100), (v) => { api.opts.speed = v; api.apply(); });
       const tg = (label, key) => { const l = el("label", "pn-toggle", null, body); const cb2 = el("input", null, null, l); cb2.type = "checkbox"; cb2.checked = !!api.opts[key]; el("span", null, label, l); cb2.onchange = () => { api.opts[key] = cb2.checked; api.apply(); }; };
-      tg("Slowly turn", "rotate"); tg("Show labels", "labels"); tg("Pulses when an AI reads", "pulses");
+      tg("Slowly turn", "rotate");
+      sectionTitle("Show");
+      tg("Body", "body"); tg("Notes", "notes"); tg("Labels", "labels"); tg("Pulses when an AI reads", "pulses");
+      const ll = el("label", "pn-toggle", null, body), lc = el("input", null, null, ll); lc.type = "checkbox"; lc.checked = api.opts.links > 0.7; el("span", null, "All links", ll); lc.onchange = () => { api.opts.links = lc.checked ? 1 : 0.35; api.apply(); };
     };
     const drawNotes = () => {
       sectionTitle("Home widgets");
