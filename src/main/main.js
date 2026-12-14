@@ -178,7 +178,27 @@ state.agents = new Map();
 state.inbox = [];
 state.seenAgent = (who) => { const isNew = !state.agents.has(who); state.agents.set(who, Date.now()); if (isNew) send("mcp:agents", [...state.agents.keys()]); };
 ipcMain.handle("mcp:status", () => ({ agents: [...state.agents.entries()].map(([who, last]) => ({ who, last })), waiting: state.inbox.length }));
-ipcMain.handle("mcp:ask", (_e, q) => { state.inbox.push({ id: String(q.id), text: String(q.text || ""), note: q.note || null, t: Date.now() }); return true; });
+state.lastPoll = 0; state.askPending = new Set();
+state.askDone = (id) => { if (id) state.askPending.delete(String(id)); else state.askPending.clear(); };
+// A question typed in the app: if an AI is already listening (long-polling), it gets it at once. If not, start Claude
+// in the background with the SecondBrain MCP so the reply still comes without anyone pasting anything.
+async function autoAnswer(q) {
+  const say = (text) => state.ops.bridge("say", { text, from: "SecondBrain", replyTo: q.id }).catch(() => {});
+  await new Promise((r) => setTimeout(r, 1500));
+  if (!state.askPending.has(q.id)) return;                       // already picked up
+  if (Date.now() - state.lastPoll < 32000) return;               // a connected AI is listening and will take it
+  if ((state.settings || {}).autoReply === false) return;
+  const det = await detectCli("claude").catch(() => ({ installed: false }));
+  if (!det.installed) return say("Nobody is listening yet. Tell your connected Claude: call wait_for_user_message in a loop. (Claude Code is not installed here, so SecondBrain cannot start it for you.)");
+  if (det.loggedIn === false) return say("Nobody is listening, and Claude Code on this PC is not signed in, so I cannot start it for you. Run `claude auth login` in a terminal once, or tell your connected Claude: call wait_for_user_message in a loop.");
+  const cfgFile = path.join(app.getPath("userData"), "auto-mcp.json");
+  fs.writeFileSync(cfgFile, JSON.stringify({ mcpServers: { secondbrain: { command: "node", args: [path.join(ROOT, "mcp", "server.mjs")], env: { SB_FROM: "Claude", SB_PORT: String(Number(process.env.SB_PORT) || DEFAULT_PORT), SB_USERDATA: app.getPath("userData") } } } }));
+  const tools = ["get_context", "vault_map", "search_notes", "outline", "read_note", "backlinks", "recent_notes", "say_in_app"].map((t) => "mcp__secondbrain__" + t).join(",");
+  const prompt = `A user typed this question in SecondBrain's chat. Answer it from their notes: call get_context (and read_note with a section if you need more), then reply by calling say_in_app with reply_to="${q.id}". Keep the reply short and cite note titles.\n\nQUESTION: ${q.text}\n${q.note ? "They have this note open: " + q.note + "\n" : ""}`;
+  const r = await require("./chat").runCli("claude", ["-p", "--mcp-config", cfgFile, "--strict-mcp-config", "--allowedTools", tools, "--model", "sonnet"], prompt, state.vault, 240000);
+  if (state.askPending.has(q.id)) say("Claude started but did not reply. " + String(r.err || r.out || "").trim().slice(-300));
+}
+ipcMain.handle("mcp:ask", (_e, q) => { const item = { id: String(q.id), text: String(q.text || ""), note: q.note || null, t: Date.now() }; state.inbox.push(item); state.askPending.add(item.id); autoAnswer(item).catch(() => {}); return true; });
 ipcMain.handle("mcp:cancel", (_e, id) => { state.inbox = state.inbox.filter((x) => x.id !== String(id)); return true; });
 state.ops = {
   bridge,

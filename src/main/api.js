@@ -124,10 +124,12 @@ function startApi(getState, port = Number(process.env.SB_PORT) || DEFAULT_PORT) 
           case "/open": return json(await st.ops.bridge("open", { path: body.path }));
           case "/view": return json(await st.ops.bridge("view", { view: body.view }));
           case "/command": return json(await st.ops.bridge("command", { id: body.id }));
-          case "/say": return json(await st.ops.bridge("say", { text: String(body.text ?? ""), from: String(body.from || who).slice(0, 40), replyTo: body.reply_to ? String(body.reply_to) : null }));
+          case "/say": if (st.askDone) st.askDone(body.reply_to);
+            return json(await st.ops.bridge("say", { text: String(body.text ?? ""), from: String(body.from || who).slice(0, 40), replyTo: body.reply_to ? String(body.reply_to) : null }));
           case "/inbox": {   // long-poll: hand over the questions typed in the app chat
             const wait = Math.min(25, Math.max(0, Number(q.get("wait")) || 0)), end = Date.now() + wait * 1000;
-            while (!st.inbox.length && Date.now() < end) await new Promise((r) => setTimeout(r, 400));
+            st.lastPoll = Date.now();
+            while (!st.inbox.length && Date.now() < end) { await new Promise((r) => setTimeout(r, 400)); st.lastPoll = Date.now(); }
             const msgs = st.inbox.splice(0, st.inbox.length);
             return json({ messages: msgs.map((x) => ({ id: x.id, question: x.text, open_note: x.note })), hint: msgs.length ? "Answer each with say_in_app (pass reply_to = id), then call wait_for_user_message again." : "No question yet. Call wait_for_user_message again." });
           }

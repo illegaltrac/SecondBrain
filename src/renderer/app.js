@@ -532,7 +532,7 @@ function msgEl(m) {
   const d = document.createElement("div");
   if (m.pending) {
     d.className = "think";
-    d.innerHTML = `<i></i><span>${esc(m._id ? "Waiting for " + (m.who || "your AI") + " to pick this up... (tell it to run wait_for_user_message)" : "Asking " + (m.who || "the AI") + "...")}</span>`;
+    d.innerHTML = `<i></i><span>${esc(m._id ? (m.who || "Your AI") + " is working on it..." : "Asking " + (m.who || "the AI") + "...")}</span>`;
     return d;
   }
   d.className = "msg " + (m.role === "user" ? "u" : "a") + (m.err ? " err" : "") + (m.agent ? " agent" : "");

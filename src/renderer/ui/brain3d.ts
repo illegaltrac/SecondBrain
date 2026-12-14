@@ -1576,9 +1576,20 @@ export class BrainScene {
     }
   }
 
+  private frameErrors = 0;
   private frame = () => {
     if (this.disposed) return;
     this.raf = requestAnimationFrame(this.frame);
+    try { this.frameBody(); this.frameErrors = 0; }
+    catch (e) {   // never let one bad frame freeze the view: keep looping, and after repeated failures fall back to the default view
+      if (++this.frameErrors === 30) { try { this.flyToFrame(this.frameFor(this.opt.layout), true); this.controls.autoRotate = this.opt.rotate; } catch { /* ignore */ } }
+      if (this.frameErrors < 3) console.error("brain frame", e);
+    }
+  };
+  private frameBody() {
+    // the black hole is a wall of light from close up: never let the camera sit inside the glow
+    this.controls.minDistance = this.opt.layout === "blackhole" ? 360 : 18;
+    if (this.opt.rotate && !this.fly && !this.controls.autoRotate && !this.resumeTimer) this.controls.autoRotate = true;
     if (this.container.clientWidth < 10 || this.container.clientHeight < 10) return;
     const now = performance.now();
     const dt = this.lastT ? Math.min(0.1, (now - this.lastT) / 1000) : 0.016;
