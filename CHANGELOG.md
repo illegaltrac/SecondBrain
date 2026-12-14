@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.7
+
+- New tabs: a + button in the tab bar and Ctrl+T open a blank tab; opening a note fills it. Rebindable in Settings > Hotkeys
+
 ## 0.3.6
 
 - Galaxy now looks like the Milky Way: a bright central bar, two major and two minor spiral arms, and no stray notes floating outside the disc

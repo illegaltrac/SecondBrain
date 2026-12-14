@@ -395,3 +395,6 @@ body.anim-off .cn-live::before{animation:none}
 @keyframes orbring{0%{box-shadow:0 0 0 0 rgba(var(--acc-rgb),.5)}70%,100%{box-shadow:0 0 0 11px rgba(var(--acc-rgb),0)}}
 body.anim-off .think i,body.anim-off .cn-live::before{animation:none}
 #upd-modal{z-index:200}.upd-body h1:first-child{display:none}
+
+.tab-add{flex:none;width:30px;height:30px;align-self:center;margin-left:4px;padding:0;border-radius:9px;background:none;border:0;color:var(--muted);font-size:19px;line-height:1}
+.tab-add:hover{background:rgba(255,255,255,.07);color:#fff;transform:none;box-shadow:none}

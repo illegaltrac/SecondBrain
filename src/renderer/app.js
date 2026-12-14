@@ -28,7 +28,7 @@ const mdProcessors = new Set();
 const core = {
   sb, events, commands, views, chatProviders,
   appVersion: "", vaultName: () => (S.vault ? S.vault.name : ""),
-  notes: () => S.recs, links: () => S.links, activePath: () => (S.tabs[S.active] && !S.tabs[S.active].img ? S.tabs[S.active].path : null),
+  notes: () => S.recs, links: () => S.links, activePath: () => (S.tabs[S.active] && !S.tabs[S.active].img && !S.tabs[S.active].blank ? S.tabs[S.active].path : null),
   openPath: (p) => openPath(p),
   markdown: { add: (fn) => { mdProcessors.add(fn); return () => mdProcessors.delete(fn); } },
   statusRight: (id, text) => { if (text) S.statusParts[id] = text; else delete S.statusParts[id]; drawStatusRight(); },
@@ -214,15 +214,20 @@ let treeT = 0;
 sb.on("files:changed", () => { clearTimeout(treeT); treeT = setTimeout(refreshTree, 400); });
 
 // ---------- tabs / documents ----------
+// a blank "New tab": shows the start screen until you open a note in it
+const isBlank = (t) => !!(t && t.blank);
+function addTab(tab) { const at = S.active; if (isBlank(S.tabs[at])) { S.tabs[at] = tab; return; } S.tabs.push(tab); S.active = S.tabs.length - 1; }
+function newTab() { if (S.view !== "notes") setView("notes"); flush(); const have = S.tabs.findIndex(isBlank); if (have >= 0) S.active = have; else { S.tabs.push({ path: "", blank: true }); S.active = S.tabs.length - 1; } showDoc(); }
 function renderTabs() {
   const t = $("#tabs"); t.innerHTML = "";
   S.tabs.forEach((tab, i) => {
     const el = document.createElement("div");
     el.className = "tab" + (i === S.active ? " on" : "") + (tab.dirty ? " dirty" : "");
-    el.innerHTML = `<span>${esc(tab.path.split("/").pop().replace(NOTE, ""))}</span><i class="x">&times;</i>`;
+    el.innerHTML = `<span>${isBlank(tab) ? "New tab" : esc(tab.path.split("/").pop().replace(NOTE, ""))}</span><i class="x">&times;</i>`;
     el.onclick = (e) => { if (e.target.classList.contains("x")) closeTab(i); else { flush(); S.active = i; showDoc(); } };
     el.onauxclick = () => closeTab(i); t.append(el);
   });
+  const add = document.createElement("button"); add.className = "tab-add"; add.title = "New tab (Ctrl+T)"; add.textContent = "+"; add.onclick = newTab; t.append(add);
   document.querySelectorAll(".node.file").forEach((n) => n.classList.toggle("active", S.active >= 0 && n.dataset.path === S.tabs[S.active]?.path));
   saveTabs();
 }
@@ -231,12 +236,12 @@ function closeTab(i) { flush(); S.tabs.splice(i, 1); if (S.active >= S.tabs.leng
 async function openPath(p, mode) {
   if (S.view !== "notes") setView("notes");
   const i = S.tabs.findIndex((t) => t.path === p);
-  if (i >= 0) { flush(); S.active = i; if (mode) S.mode = mode; showDoc(); return; }
+  if (i >= 0) { flush(); const b = S.tabs.findIndex(isBlank); S.active = i; if (b >= 0 && b !== i) { S.tabs.splice(b, 1); if (b < i) S.active = i - 1; } if (mode) S.mode = mode; showDoc(); return; }
   flush();
-  if (IMG.test(p)) { S.tabs.push({ path: p, img: true }); S.active = S.tabs.length - 1; showDoc(); return; }
+  if (IMG.test(p)) { addTab({ path: p, img: true }); showDoc(); return; }
   if (!NOTE.test(p)) { sb.reveal(p); return; }
   let text = ""; try { text = await sb.read(p); } catch (e) { text = "Could not open: " + e; }
-  S.tabs.push({ path: p, text, dirty: false }); S.active = S.tabs.length - 1; S.mode = mode || SET.startMode;
+  addTab({ path: p, text, dirty: false }); S.mode = mode || SET.startMode;
   S.recent = [p, ...S.recent.filter((x) => x !== p)].slice(0, 40); keep("sb-recent", S.recent); renderRecent();
   showDoc(); events.emit("note-open", { path: p });
 }
@@ -261,8 +266,9 @@ function unmountEditor() { if (cm) { cm.destroy(); cm = null; } const b = $("#cm
 
 async function showDoc() {
   const t = S.tabs[S.active];
-  $("#welcome").hidden = !!t; $("#doc").hidden = !t; $("#crumb").textContent = t ? t.path : ""; renderTabs();
-  if (!t) { renderWelcome(); refreshRight(); return; }
+  const none = !t || isBlank(t);
+  $("#welcome").hidden = !none; $("#doc").hidden = none; $("#crumb").textContent = none ? "" : t.path; renderTabs();
+  if (none) { unmountEditor(); renderWelcome(); refreshRight(); return; }
   const ed = $("#cm"), pv = $("#preview");
   if (t.img) { unmountEditor(); ed.hidden = true; pv.hidden = false; pv.innerHTML = `<img src="${await sb.url(t.path)}">`; $("#btn-mode").hidden = true; refreshRight(); return; }
   $("#btn-mode").hidden = false;
@@ -313,7 +319,7 @@ async function createNote(name, dir, force = false) {
   const p = (dir ? dir + "/" : "") + name.replace(/[\\:*?"<>|]/g, "") + ".md";
   const body = tpl(name);
   await sb.write(p, body);
-  S.tabs.push({ path: p, text: body, dirty: false }); S.active = S.tabs.length - 1; S.mode = "edit";
+  addTab({ path: p, text: body, dirty: false }); S.mode = "edit";
   setView("notes"); showDoc(); sb.indexStart();
 }
 $("#btn-new").onclick = async () => { const n = await askText({ title: "New note", placeholder: "Note name", ok: "Create" }); if (n) createNote(n, S.tabs[S.active] ? dirOf(S.tabs[S.active].path) : ""); };
@@ -726,7 +732,7 @@ function saveSet() { keep("sb-settings", SET); applySettings(); }
 applySettings();
 
 // ---- rebindable hotkeys ----
-const KEYS_DEFAULT = { switcher: "ctrl+o", palette: "ctrl+k", search: "ctrl+shift+f", brain: "ctrl+g", chat: "ctrl+j", dash: "ctrl+2", notes: "ctrl+1", settings: "ctrl+,", edit: "ctrl+e", newnote: "ctrl+n", save: "ctrl+s", closetab: "ctrl+w", fullscreen: "f11", openvault: "ctrl+shift+o" };
+const KEYS_DEFAULT = { switcher: "ctrl+o", palette: "ctrl+k", search: "ctrl+shift+f", brain: "ctrl+g", chat: "ctrl+j", dash: "ctrl+2", notes: "ctrl+1", settings: "ctrl+,", edit: "ctrl+e", newnote: "ctrl+n", save: "ctrl+s", closetab: "ctrl+w", fullscreen: "f11", openvault: "ctrl+shift+o", newtab: "ctrl+t" };
 const KEYMAP = Object.assign({}, KEYS_DEFAULT, store("sb-keys", {}));
 const comboOf = (e) => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key.toLowerCase(); if (["control", "shift", "alt", "meta"].includes(k)) return ""; return (e.ctrlKey || e.metaKey ? "ctrl+" : "") + (e.shiftKey && e.key.length > 1 ? "shift+" : e.shiftKey ? "shift+" : "") + (e.altKey ? "alt+" : "") + k; };
 const ACTIONS = {
@@ -734,7 +740,7 @@ const ACTIONS = {
   brain: ["Brain (3D graph), toggle", () => setView(S.view === "brain" ? "notes" : "brain")], chat: ["Ask AI, toggle", () => setView(S.view === "chat" ? "notes" : "chat")],
   dash: ["Dashboard", () => setView("dash")], notes: ["Notes", () => setView("notes")], settings: ["Settings", () => setView("settings")],
   edit: ["Toggle edit and reading view", () => toggleMode()], newnote: ["New note", () => $("#btn-new").click()], save: ["Save now", () => flush()],
-  closetab: ["Close tab", () => { if (S.view === "notes" && S.active >= 0) closeTab(S.active); }], fullscreen: ["Fullscreen", () => toggleFs()], openvault: ["Open another vault", () => sb.vaultPick()],
+  newtab: ["New tab", () => newTab()], closetab: ["Close tab", () => { if (S.view === "notes" && S.active >= 0) closeTab(S.active); }], fullscreen: ["Fullscreen", () => toggleFs()], openvault: ["Open another vault", () => sb.vaultPick()],
 };
 let capturing = null;
 window.addEventListener("keydown", (e) => {
@@ -753,7 +759,7 @@ window.addEventListener("keydown", (e) => {
 const tpl = (name) => (SET.template || "# {{title}}\n\n").replace(/\{\{title\}\}/g, name).replace(/\{\{date\}\}/g, new Date().toISOString().slice(0, 10)).replace(/\{\{time\}\}/g, new Date().toTimeString().slice(0, 5));
 
 // ---- tab restore ----
-function saveTabs() { if (!SET.restoreTabs || !S.vault) return; keep("sb-tabs", { vault: S.vault.dir, paths: S.tabs.filter((t) => !t.img).map((t) => t.path), active: S.tabs[S.active] ? S.tabs[S.active].path : null }); }
+function saveTabs() { if (!SET.restoreTabs || !S.vault) return; keep("sb-tabs", { vault: S.vault.dir, paths: S.tabs.filter((t) => !t.img && !t.blank).map((t) => t.path), active: S.tabs[S.active] && !S.tabs[S.active].blank ? S.tabs[S.active].path : null }); }
 
 // ---- builders ----
 const SECTIONS = [["general", "General"], ["appearance", "Appearance"], ["customize", "Customize"], ["editor", "Editor"], ["hotkeys", "Hotkeys"], ["plugins", "Plugins"], ["community", "Community"], ["agents", "Agent access"], ["about", "About"]];
